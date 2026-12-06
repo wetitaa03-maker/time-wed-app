@@ -496,8 +496,8 @@ WorkTime · ต้นแบบทดลองใช้งาน	WorkTime · Demo
       {id:'seed-5',code:'EMP005',name:'อรทัย วงศ์ดี',department:'ปฏิบัติการ',position:'หัวหน้าทีม',employeeType:'นักศึกษาฝึกงาน',startDate:'2026-06-01',status:'active'}
     ];
     // ตัวอย่างประวัติเก่าเริ่มต้นสำหรับทดลองตาราง; ไม่มีการสร้างซ้ำหลังมีข้อมูลแล้ว
-    const sampleDay = new Date(); sampleDay.setDate(sampleDay.getDate()-1);
-    const day = `${sampleDay.getFullYear()}-${String(sampleDay.getMonth()+1).padStart(2,'0')}-${String(sampleDay.getDate()).padStart(2,'0')}`;
+    const sampleDay=new Date(`${todayISO()}T12:00:00Z`);sampleDay.setUTCDate(sampleDay.getUTCDate()-1);const day=sampleDay.toISOString().slice(0,10);
+    
     attendance = [{id:'sample-att-1',employeeId:'seed-1',date:day,checkIn:`${day}T08:47:00`,checkOut:null},{id:'sample-att-2',employeeId:'seed-2',date:day,checkIn:`${day}T09:02:00`,checkOut:null}];
   saveAll();
   }
