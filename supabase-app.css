@@ -86,3 +86,4 @@ body.supabase-mode #demoLogin,body.supabase-mode #appShell{display:none!importan
   .sb-stat-row{grid-template-columns:minmax(0,1fr)}
   .sb-table{font-size:12px}
 }
+.sb-rejection-reason{min-width:150px;max-width:300px;margin-top:9px;padding:10px 12px;border:1px solid #f0d4d0;border-left:3px solid #d96b60;border-radius:0 10px 10px 0;background:linear-gradient(135deg,#fff7f5,#fff);color:#70433e;white-space:normal;line-height:1.6}.sb-rejection-reason b{display:block;margin-bottom:3px;color:#a3372c;font-size:12px}.sb-rejection-reason p{margin:0;color:#70433e;font-size:13px;overflow-wrap:anywhere}

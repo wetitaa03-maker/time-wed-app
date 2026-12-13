@@ -34,7 +34,7 @@
 
 .nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:auto;padding:0 5px;border-radius:10px;background:#d64c4c;color:#fff;font-size:9px;font-weight:700}
 
-.leave-review-reason{padding:8px 10px;border-radius:6px;background:#fff7e8;color:#806533;font-size:10px;line-height:1.6}
+.leave-review-reason{position:relative;margin:12px 0 0!important;padding:12px 14px 12px 42px;border:1px solid #f0d4d0;border-radius:12px;background:linear-gradient(135deg,#fff8f7,#fff);color:#68433f;font-size:12px;line-height:1.75;box-shadow:0 4px 14px #963c3210}.leave-review-reason::before{content:"!";position:absolute;left:13px;top:13px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#fce7e4;color:#a3372c;font-size:12px;font-weight:800}.approval-rejection-note{display:block;margin-top:8px;padding:9px 11px;border-left:3px solid #d96b60;border-radius:0 9px 9px 0;background:#fff5f3;color:#743f39;font-size:11px;line-height:1.65;white-space:normal}
 
 
 
@@ -229,6 +229,9 @@
 .approval-history-panel .status-pill.status-absent{color:#785400;background:#fff0b3;border:1px solid #e5c65a;font-weight:700}
 .approval-history-panel .status-pill.status-late{color:#982b23;background:#ffe1df;border:1px solid #e6a09a;font-weight:700}
 .history-log-panel .status-overtime-approved{color:#146c43;background:#dff3e7;border:1px solid #91cba5;font-weight:700}.history-log-panel .status-overtime{color:#146c43;background:#dff3e7;border:1px solid #91cba5;font-weight:700}
+.history-log-panel .table-wrap table{border:1px solid #aebdce;border-collapse:collapse}.history-log-panel .table-wrap th,.history-log-panel .table-wrap td{border:1px solid #aebdce}.history-log-panel .table-wrap th{background:#f4f7fb;color:#53657c}
+.page#page-dashboard .table-wrap th:not(:last-child),.page#page-dashboard .table-wrap td:not(:last-child){border-right:1px solid #cbd5e1}
+.page#page-dashboard .table-wrap tbody tr:not(:last-child) td{border-bottom:2px solid #aebdce}
 .payroll-import-actions{display:flex;flex-wrap:wrap;gap:8px}
 .payroll-import-hint{margin:-7px 0 12px}
 .announcement-poster-preview-wrap{grid-column:1/-1;display:grid;gap:8px;color:#596a82;font-size:11px;font-weight:600}.announcement-poster-preview-wrap[hidden]{display:none}.announcement-poster-preview-wrap img{display:block;width:min(100%,480px);max-height:620px;object-fit:contain;object-position:top center;border:1px solid #d9e0e8;background:#fbfaf6}
@@ -265,3 +268,47 @@
 #page-payroll .table-wrap:has(#payrollReportBody) th,#page-payroll .table-wrap:has(#payrollReportBody) td,#page-payroll .table-wrap:has(#payrollCategoryBody) th,#page-payroll .table-wrap:has(#payrollCategoryBody) td{border:1px solid #aebdcd}
 #payrollAdjustmentPanel .table-wrap table{border:1px solid #aebdcd;border-collapse:collapse}
 #payrollAdjustmentPanel .table-wrap th,#payrollAdjustmentPanel .table-wrap td{border:1px solid #aebdcd}
+
+/* HR demo rejection reason dialog */
+.approval-reject-dialog{width:min(500px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 28px);overflow:auto;padding:0;border:1px solid #e5ebf3;border-radius:18px;background:#fff;color:#304560;box-shadow:0 28px 90px #10234240}
+.approval-reject-dialog::backdrop{background:#10234288;backdrop-filter:blur(4px)}
+.approval-reject-dialog form{padding:24px}
+.approval-reject-dialog .dialog-head{align-items:flex-start;margin:-24px -24px 19px;padding:22px 24px 18px;border-bottom:1px solid #e9eef5;background:linear-gradient(135deg,#fff5f3,#fff 78%)}
+.approval-reject-dialog .dialog-head h2{margin:5px 0 0;color:#283b55;font-size:21px;letter-spacing:-.2px}
+.approval-reject-dialog .dialog-head p{margin:6px 0 0;color:#78879a;font-size:11px}
+.approval-reject-dialog .dialog-head .eyebrow{color:#b24b42}
+.approval-reject-dialog .dialog-head .icon-button{flex:0 0 36px;width:36px;height:36px;border:1px solid #e3eaf3;border-radius:10px;background:#fff;color:#63758d;font-size:22px}
+.approval-reject-request{display:flex;align-items:center;gap:11px;margin-bottom:19px;padding:12px 14px;border:1px solid #e8edf4;border-radius:12px;background:#f8fafc}
+.approval-reject-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:#ffe8e5;color:#ad4036;font-size:17px;font-weight:800}
+.approval-reject-request>div{display:grid;gap:4px;min-width:0}
+.approval-reject-request small{color:#8390a1;font-size:10px}
+.approval-reject-request b{color:#304560;font-size:12px;overflow-wrap:anywhere}
+.approval-reject-label{display:grid;gap:8px;margin:0;color:#52657e;font-size:11px;font-weight:700}
+.approval-reject-label>span{justify-self:start;padding:2px 7px;border-radius:99px;background:#fff0ee;color:#a3372c;font-size:9px}
+.approval-reject-label textarea{width:100%;min-height:112px;box-sizing:border-box;padding:12px 13px;border:1px solid #dfe6ef;border-radius:11px;background:#fff;color:#304560;font:inherit;font-size:12px;line-height:1.65;resize:vertical;transition:border-color .15s,box-shadow .15s}
+.approval-reject-label textarea::placeholder{color:#a0aaba}
+.approval-reject-label textarea:focus{border-color:#d9857c;outline:none;box-shadow:0 0 0 3px #d96b601a}
+.approval-reject-hint{color:#8290a2;font-size:10px;font-weight:400;line-height:1.55}
+.approval-reject-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:19px;padding-top:15px;border-top:1px solid #edf0f4}
+.approval-reject-dialog .dialog-actions .button{min-height:40px}
+@media(max-width:520px){.approval-reject-dialog form{padding:18px}.approval-reject-dialog .dialog-head{margin:-18px -18px 15px;padding:18px}.approval-reject-dialog .dialog-actions{display:grid;grid-template-columns:1fr 1.35fr}.approval-reject-dialog .dialog-actions .button{min-width:0}}
+
+/* Leave rejection reason dialog */
+.leave-reject-dialog{width:min(480px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;padding:0;border:1px solid #e5ebf3;border-radius:16px;background:#fff;color:#304560;box-shadow:0 24px 72px #10234238}
+.leave-reject-dialog::backdrop{background:#10234266;backdrop-filter:blur(4px)}
+.leave-reject-dialog form{padding:20px}
+.leave-reject-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.leave-reject-head .eyebrow{margin:0 0 4px;color:#4380ca;font-size:10px;letter-spacing:.2px;text-transform:none}
+.leave-reject-head h2{margin:0;color:#1e324e;font-size:18px;line-height:1.35}
+.leave-reject-close{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;margin-top:2px;border:0;border-radius:7px;background:transparent;color:#8290a2;font-size:20px;line-height:1;cursor:pointer}
+.leave-reject-close:hover{background:#f2f5f9;color:#405775}
+.leave-reject-summary{margin:0 0 9px;color:#7c8ba1;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.leave-reject-label{display:grid;gap:6px;margin:0;color:#596a82;font-size:11px;font-weight:600}
+.leave-reject-label textarea{width:100%;min-height:64px;height:64px;box-sizing:border-box;padding:9px 10px;border:1px solid #dfe6ef;border-radius:10px;background:#fff;color:#304560;font:inherit;font-size:12px;line-height:1.5;resize:vertical}
+.leave-reject-label textarea:focus{border-color:#89a9cc;outline:none;box-shadow:0 0 0 3px #537da51a}
+.leave-reject-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.leave-reject-actions .button{min-height:40px;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700}
+.leave-reject-actions .button.danger{background:#cf4949;color:#fff}
+@media(max-width:520px){.leave-reject-dialog form{padding:18px}.leave-reject-actions{gap:8px}.leave-reject-actions .button{flex:0 0 auto}}
+.leave-reject-actions .button{min-height:39px}
+@media(max-width:520px){.leave-reject-form{padding:18px}.leave-reject-heading{margin:-18px -18px 15px;padding:18px}.leave-reject-heading h2{font-size:17px}.leave-reject-actions{display:grid;grid-template-columns:1fr 1.4fr}.leave-reject-actions .button{min-width:0}}
