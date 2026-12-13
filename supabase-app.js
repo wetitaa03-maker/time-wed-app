@@ -10,7 +10,7 @@
   const roleIsHr = profile => ['hr','admin'].includes(profile?.app_role);
   const statusTh = value => ({pending:'รออนุมัติ',approved:'อนุมัติ',rejected:'ไม่อนุมัติ',cancelled:'ยกเลิก'})[value] || value;
   const showMessage = (target, message, type='') => { const el = document.querySelector(target); if (!el) return; el.textContent = message || ''; el.className = `sb-status${type ? ` ${type}` : ''}`; el.hidden = !message; };
-  let client, session, profile, employee, activeView='home', loading=false, activeShiftDepartmentId='', headerClockTimer;
+  let client, session, profile, employee, activeView='home', loading=false, activeShiftDepartmentId='', headerClockTimer, pushSdkPromise=null;
   let employees=[], attendance=[], leaves=[], teamLeaveCalendar=[], departments=[], approvalRequests=[], announcements=[], shifts=[], shiftAssignments=[], payrollRecords=[], compensation=[], companySettings=null;
   let approvalsAvailable=false, announcementsAvailable=false, payrollAvailable=false, settingsAvailable=false, employeeExtrasAvailable=false, editingAnnouncementId='', editingEmployeeId='';
   const approvalLabels={ot:'ทำงานล่วงเวลา (OT)',ot_workday:'ขอโอทีวันทำงาน',ot_holiday:'ขอโอทีวันหยุด',holiday_work:'ขอทำงานวันหยุด',outside_work:'ขออนุมัติทำงานนอกสถานที่',time_certification:'ขอรับรองสถานที่และเวลาทำงานนอกสถานที่',expense_transport:'เบิกค่ารถหรือค่าพาหนะ',expense_meal:'เบิกค่าอาหารและเครื่องดื่ม',expense_entertain:'เบิกค่า Entertain',expense_event:'เบิกค่า Event',expense_other:'เบิกค่าใช้จ่ายอื่น ๆ',time_adjust:'ปรับปรุงเวลาเข้า–ออก',shift_change:'เปลี่ยนกะทำงาน',offday_change:'เปลี่ยนกะวันหยุด',document:'ขอเอกสารบริษัท',special_earning:'ขอเงินได้พิเศษหรือรางวัล',profile_change:'ขอแก้ไขข้อมูลส่วนตัว'};
@@ -67,6 +67,8 @@
     clearInterval(headerClockTimer);
     headerClockTimer=setInterval(()=>{const date=document.getElementById('sbClockDate'),time=document.getElementById('sbClockTime'),current=new Date();if(date)date.textContent=new Intl.DateTimeFormat('th-TH',{dateStyle:'full',timeZone:'Asia/Bangkok'}).format(current);if(time)time.textContent=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Bangkok'}).format(current);},1000);
     root.querySelector('#sbSignOut').addEventListener('click', signOut);
+    root.querySelector('.sb-content')?.insertAdjacentHTML('afterbegin',`<section class="sb-push-panel"><div><b>การแจ้งเตือนบนมือถือ</b><p id="sbPushStatus">${cfg?.oneSignalAppId?'กำลังเตรียมการแจ้งเตือน…':'รอผู้ดูแลตั้งค่า OneSignal ก่อนเปิดใช้'}</p></div><button class="sb-button" id="sbEnablePush" type="button" disabled>เปิดรับการแจ้งเตือน</button></section>`);
+    root.querySelector('#sbEnablePush')?.addEventListener('click', enablePushNotifications);
     root.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => { activeView=button.dataset.view; shell(); }));
     renderView();
   }
@@ -85,6 +87,58 @@
     if (!roleIsHr(p) && (!e || e.status!=='active')) { await client.auth.signOut(); profile=null; session=null; employee=null; renderLogin('ยังไม่มีข้อมูลพนักงานที่ใช้งานได้ซึ่งผูกกับบัญชีนี้'); return; }
     await reloadData();
     shell();
+    if (cfg?.oneSignalAppId) void initializePush().then(updatePushPanel);
+  }
+
+  function initializePush() {
+    if (!cfg?.oneSignalAppId || !session?.id) return Promise.resolve(null);
+    if (pushSdkPromise) return pushSdkPromise;
+    pushSdkPromise = new Promise(resolve => {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async OneSignal => {
+        try {
+          await OneSignal.init({appId:cfg.oneSignalAppId});
+          await OneSignal.login(session.id);
+          resolve(OneSignal);
+        } catch (error) { console.warn('OneSignal initialization failed', error); pushSdkPromise=null; resolve(null); }
+      });
+    });
+    return pushSdkPromise;
+  }
+
+  async function enablePushNotifications() {
+    const button=root.querySelector('#sbEnablePush'),status=root.querySelector('#sbPushStatus');
+    if(!button||!cfg?.oneSignalAppId)return;
+    button.disabled=true; status.textContent='กำลังเตรียมการแจ้งเตือน…';
+    try {
+      const OneSignal=await initializePush();
+      if(!OneSignal)throw new Error('โหลดระบบแจ้งเตือนไม่สำเร็จ กรุณาลองใหม่');
+      if(!OneSignal.Notifications.isPushSupported())throw new Error('เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือนบนเว็บ');
+      if('Notification' in window&&Notification.permission==='denied')throw new Error('การแจ้งเตือนถูกปฏิเสธไว้ กรุณาเปิดสิทธิ์ให้ WorkTime ในการตั้งค่าเบราว์เซอร์');
+      await OneSignal.Notifications.requestPermission();
+      await OneSignal.User.PushSubscription.optIn();
+      updatePushPanel(OneSignal);
+      if(!OneSignal.Notifications.permission)status.textContent='ยังไม่ได้อนุญาตการแจ้งเตือน';
+    } catch(error) { status.textContent=error.message||'เปิดการแจ้งเตือนไม่สำเร็จ'; }
+    finally { button.disabled=false; }
+  }
+
+  function updatePushPanel(OneSignal) {
+    const button=root.querySelector('#sbEnablePush'),status=root.querySelector('#sbPushStatus');
+    if(!button||!status)return;
+    button.disabled=false;
+    if(!OneSignal){status.textContent='เตรียมระบบแจ้งเตือนไม่สำเร็จ กรุณาลองใหม่';return;}
+    const subscribed=!!OneSignal.User.PushSubscription.optedIn&&!!OneSignal.Notifications.permission;
+    status.textContent=subscribed?'เปิดรับการแจ้งเตือนแล้วบนอุปกรณ์นี้':'กดปุ่มเพื่ออนุญาตรับแจ้งเตือนคำขอและผลการพิจารณา';
+    button.textContent=subscribed?'เปิดรับแล้ว':'เปิดรับการแจ้งเตือน';
+  }
+
+  async function sendRequestPush(table,event,requestId) {
+    if(!cfg?.oneSignalAppId||!requestId)return;
+    try {
+      const {error}=await client.functions.invoke('notify-worktime-request',{body:{table,event,requestId}});
+      if(error)console.warn('Notification delivery was not completed',error);
+    } catch(error) { console.warn('Notification delivery was not completed',error); }
   }
 
   async function reloadData() {
@@ -203,8 +257,9 @@
     if(!value){showMessage('#sbProfileChangeMessage','กรุณากรอกข้อมูลใหม่ที่ต้องการ','error');return;}
     setLoading(true);
     try {
-      const {error}=await client.from('approval_requests').insert({company_id:profile.company_id,employee_id:employee.id,request_type:'profile_change',fields:{field,value},details:form.querySelector('#sbProfileChangeDetails').value.trim(),attachments:[],status:'pending'});
+      const {data,error}=await client.from('approval_requests').insert({company_id:profile.company_id,employee_id:employee.id,request_type:'profile_change',fields:{field,value},details:form.querySelector('#sbProfileChangeDetails').value.trim(),attachments:[],status:'pending'}).select('id').single();
       if(error)throw error;
+      void sendRequestPush('approval_requests','created',data?.id);
       await reloadData();renderProfileView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage','ส่งคำขอแก้ไขข้อมูลให้ HR แล้ว','success');
     } catch(error) { showMessage('#sbProfileChangeMessage',errorText(error),'error'); }
     finally { setLoading(false); }
@@ -228,7 +283,7 @@
       const links=(files||[]).map(file=>['application/pdf','image/png','image/jpeg','image/webp'].includes(file.type)&&String(file.data||'').startsWith(`data:${file.type};base64,`)?`<a href="${esc(file.data)}" target="_blank" rel="noopener">เปิด ${esc(file.name||'ไฟล์แนบ')} ↗</a>`:'').filter(Boolean);
       return links.length?`<small class="sb-subtle"><br>${esc(label)}: ${links.join(' · ')}</small>`:'';
     };
-    return `<div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>ประเภท</th><th>รายละเอียดและเอกสาร</th><th>สถานะ</th><th>ส่งเมื่อ</th>${canReview?'<th>พิจารณา</th>':''}</tr></thead><tbody>${rows.map(row=>{
+    return `<div class="sb-table-wrap"><table class="sb-table"><thead><tr>${canReview?'<th>พนักงาน</th><th>แผนก</th>':''}<th>ประเภท</th><th>รายละเอียดและเอกสาร</th><th>สถานะ</th><th>ส่งเมื่อ</th>${canReview?'<th>พิจารณา</th>':''}</tr></thead><tbody>${rows.map(row=>{
       const fields=row.fields||{},summary=Object.entries(fields).filter(([,value])=>value!==''&&value!=null).map(([key,value])=>`${approvalFieldLabels[key]||key}: ${value}`).join(' · '),employeeFiles=row.attachments||[],resultFiles=row.result_attachments||[],isDocument=row.request_type==='document';
       const resultUpload=canReview&&isDocument&&row.status==='approved'?`<div class="sb-result-upload"><input class="sb-input" type="file" data-approval-result-files="${esc(row.id)}" accept=".pdf,image/png,image/jpeg,image/webp" multiple><small>แนบเอกสาร HR ตอบกลับ (สูงสุด 4 ไฟล์รวม, 2 MB)</small></div>`:'';
       const decisions=row.status==='pending'?`<button class="sb-button" data-approval-approve="${esc(row.id)}">อนุมัติ</button> <button class="sb-button danger" data-approval-reject="${esc(row.id)}">ไม่อนุมัติ</button>`:'—';
@@ -255,8 +310,9 @@
     setLoading(true);
     try {
       const attachments=await readApprovalFiles(form.querySelector('#sbApprovalFiles').files);
-      const {error}=await client.from('approval_requests').insert({company_id:profile.company_id,employee_id:employee.id,request_type:type,fields,details:form.querySelector('#sbApprovalDetails').value.trim(),attachments,status:'pending'});
+      const {data,error}=await client.from('approval_requests').insert({company_id:profile.company_id,employee_id:employee.id,request_type:type,fields,details:form.querySelector('#sbApprovalDetails').value.trim(),attachments,status:'pending'}).select('id').single();
       if(error)throw error;
+      void sendRequestPush('approval_requests','created',data?.id);
       await reloadData();renderApprovalsView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage','ส่งคำขอแล้ว','success');
     } catch(error) { showMessage('#sbApprovalMessage',errorText(error),'error'); }
     finally { setLoading(false); }
@@ -273,6 +329,7 @@
         const {data,error}=await client.from('approval_requests').update({status:approved?'approved':'rejected',reviewed_by:session.id,reviewed_at:new Date().toISOString(),review_reason}).eq('id',id).eq('status','pending').select('id');
         if(error)throw error;
         if(!data?.length){showMessage('#sbGlobalMessage','คำขอนี้ถูกดำเนินการไปแล้ว กรุณาโหลดรายการใหม่','error');await reloadData();renderView();return;}
+        void sendRequestPush('approval_requests','reviewed',id);
         await reloadData();renderView();showMessage('#sbGlobalMessage',approved?'อนุมัติคำขอแล้ว':'บันทึกผลไม่อนุมัติแล้ว','success');
       } catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}
       finally{setLoading(false);}
@@ -288,6 +345,7 @@
         const {data,error}=await client.from('approval_requests').update({result_attachments:[...existing,...added],document_completed_at:new Date().toISOString(),document_completed_by:session.id}).eq('id',id).eq('status','approved').select('id');
         if(error)throw error;
         if(!data?.length)throw new Error('คำขอนี้เปลี่ยนสถานะแล้ว กรุณาโหลดรายการใหม่');
+        void sendRequestPush('approval_requests','completed',id);
         await reloadData();renderApprovalsView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage','แนบเอกสารตอบกลับให้พนักงานแล้ว','success');
       }catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}
       finally{setLoading(false);input.value='';}
@@ -320,8 +378,9 @@
       const added=await readApprovalFiles(form.querySelector('#sbAnnouncementFiles').files),existing=announcements.find(item=>item.id===editingAnnouncementId),attachments=[...(existing?.attachments||[]),...added];
       if(attachments.length>3||attachments.reduce((n,file)=>n+Math.floor(String(file.data||'').length*.75),0)>2*1024*1024)throw new Error('ไฟล์แนบรวมต้องไม่เกิน 3 ไฟล์และ 2 MB');
       const row={company_id:profile.company_id,title,content,image_url:/^https?:\/\//i.test(form.querySelector('#sbAnnouncementImage').value.trim())?form.querySelector('#sbAnnouncementImage').value.trim():null,related_start:relatedStart||null,related_end:relatedEnd||null,related_start_time:relatedStartTime||null,related_end_time:relatedEndTime||null,display_start:new Date(start).toISOString(),display_end:new Date(end).toISOString(),status:form.querySelector('#sbAnnouncementPublished').checked?'published':'draft',attachments,updated_by:session.id};
-      const result=existing?await client.from('announcements').update(row).eq('id',existing.id):await client.from('announcements').insert({...row,created_by:session.id});
+      const result=existing?await client.from('announcements').update(row).eq('id',existing.id).select('id').single():await client.from('announcements').insert({...row,created_by:session.id}).select('id').single();
       if(result.error)throw result.error;
+      if(row.status==='published')void sendRequestPush('announcements','published',result.data?.id);
       editingAnnouncementId='';await reloadData();renderAnnouncementsView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage',existing?'บันทึกประกาศแล้ว':'สร้างประกาศแล้ว','success');
     } catch(error){showMessage('#sbAnnouncementMessage',errorText(error),'error');}
     finally{setLoading(false);}
@@ -491,8 +550,9 @@
     if(end<start){showMessage('#sbLeaveMessage','วันสิ้นสุดต้องไม่อยู่ก่อนวันเริ่ม','error');return;}
     setLoading(true);
     try {
-      const {error}=await client.from('leave_requests').insert({company_id:profile.company_id,employee_id:employee.id,leave_type:form.querySelector('#sbLeaveType').value,start_date:start,end_date:end,reason:form.querySelector('#sbLeaveReason').value.trim()||null,status:'pending'});
+      const {data,error}=await client.from('leave_requests').insert({company_id:profile.company_id,employee_id:employee.id,leave_type:form.querySelector('#sbLeaveType').value,start_date:start,end_date:end,reason:form.querySelector('#sbLeaveReason').value.trim()||null,status:'pending'}).select('id').single();
       if(error)throw error;
+      void sendRequestPush('leave_requests','created',data?.id);
       await reloadData(); renderLeaveView(root.querySelector('#sbView')); showMessage('#sbGlobalMessage','ส่งคำขอลาแล้ว','success');
     } catch(error) { showMessage('#sbLeaveMessage',errorText(error),'error'); }
     finally { setLoading(false); }
@@ -509,6 +569,7 @@
         const {data,error}=await client.from('leave_requests').update({status:approved?'approved':'rejected',decided_by:session.id,decided_at:new Date().toISOString(),decision_note}).eq('id',id).eq('status','pending').select('id');
         if(error)throw error;
         if(!data?.length){showMessage('#sbGlobalMessage','คำขอนี้ถูกดำเนินการไปแล้ว กรุณาโหลดรายการใหม่','error');await reloadData();renderView();return;}
+        void sendRequestPush('leave_requests','reviewed',id);
         await reloadData();renderView();showMessage('#sbGlobalMessage',approved?'อนุมัติคำขอแล้ว':'บันทึกผลไม่อนุมัติแล้ว','success');
       } catch(error) { showMessage('#sbGlobalMessage',errorText(error),'error'); }
       finally { setLoading(false); }
@@ -536,7 +597,7 @@
     } catch(error){await client.auth.signOut();renderRealLogin(errorText(error));}
   }
 
-  async function signOut() { await client.auth.signOut(); session=null;profile=null;employee=null;attendance=[];leaves=[];employees=[];activeView='home';renderLogin(); }
+  async function signOut() { const pendingPush=pushSdkPromise; pushSdkPromise=null; await client.auth.signOut(); session=null;profile=null;employee=null;attendance=[];leaves=[];employees=[];activeView='home';renderLogin(); if(pendingPush)void pendingPush.then(OneSignal=>OneSignal?.logout()).catch(()=>{}); }
   function setLoading(value){loading=value;root.querySelectorAll('button').forEach(button=>{if(button.id!=='sbSignOut')button.disabled=value;});}
   const todayISO=()=>bangkokDate();
 
