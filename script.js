@@ -455,15 +455,29 @@ WorkTime · ต้นแบบทดลองใช้งาน	WorkTime · Demo
   if (!hasSavedAnnouncements) announcements = [];
     
   const demoOfficialAnnouncementId='demo-official-announcement-townhall';
-  if(!hasSavedAnnouncements&&!announcements.some(item=>item.id===demoOfficialAnnouncementId)){
+  const demoOfficialAnnouncementTitle='ขอเชิญเข้าร่วมประชุม Town Hall ประจำไตรมาส 4/2569';
+  const createDemoOfficialAnnouncement=()=>{
     const now=new Date(),displayEnd=new Date(now);displayEnd.setDate(displayEnd.getDate()+30);
     const localDateTime=value=>`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}T${String(value.getHours()).padStart(2,'0')}:${String(value.getMinutes()).padStart(2,'0')}`;
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1980" viewBox="0 0 1400 1980"><rect width="1400" height="1980" fill="#fff"/><rect x="38" y="38" width="1324" height="1904" fill="none" stroke="#183456" stroke-width="5"/><rect x="55" y="55" width="1290" height="1870" fill="none" stroke="#b99a5b" stroke-width="2"/><g font-family="Noto Sans Thai, Tahoma, sans-serif" fill="#183456" text-anchor="middle"><text x="700" y="150" font-size="36" font-weight="600">บริษัท วันดี ออนไลน์ จำกัด</text><text x="700" y="235" font-size="48" font-weight="700">ประกาศบริษัท</text></g><line x1="150" y1="285" x2="1250" y2="285" stroke="#9aa8b8" stroke-width="2"/><g font-family="Noto Sans Thai, Tahoma, sans-serif" fill="#202b38"><text x="700" y="380" text-anchor="middle" font-size="42" font-weight="700">เรื่อง ขอเชิญเข้าร่วมประชุม Town Hall ประจำไตรมาส 4/2569</text><text x="170" y="520" font-size="34">บริษัทขอเชิญพนักงานทุกแผนกเข้าร่วมการประชุม Town Hall</text><text x="170" y="585" font-size="34">เพื่อรับทราบผลการดำเนินงานและแผนงานของบริษัท</text><text x="170" y="650" font-size="34">ในวันอังคารที่ 22 ธันวาคม 2569 เวลา 14.00–16.00 น.</text><text x="170" y="715" font-size="34">ณ ห้องประชุมใหญ่ ชั้น 3 และผ่านระบบประชุมออนไลน์</text><text x="170" y="780" font-size="34">ขอความร่วมมือเข้าร่วมประชุมให้ตรงเวลา</text><text x="700" y="930" text-anchor="middle" font-size="34">จึงประกาศให้ทราบโดยทั่วกัน</text><text x="1190" y="1030" text-anchor="end" font-size="30">ประกาศ ณ วันที่ ${thaiDate(todayISO(),{day:'numeric',month:'long',year:'numeric'})}</text><text x="1010" y="1250" text-anchor="middle" font-size="28" fill="#8b3030">รอลายเซ็น CEO</text><line x1="850" y1="1315" x2="1170" y2="1315" stroke="#657488" stroke-width="2"/><text x="1010" y="1370" text-anchor="middle" font-size="28">(ชื่อ CEO รอระบุ)</text><text x="1010" y="1420" text-anchor="middle" font-size="25">ประธานเจ้าหน้าที่บริหาร (CEO)</text></g><rect x="275" y="1650" width="850" height="110" rx="12" fill="#fff7f0" stroke="#a43a32" stroke-width="3"/><text x="700" y="1718" text-anchor="middle" font-family="Noto Sans Thai, Tahoma, sans-serif" font-size="30" font-weight="700" fill="#9a3029">ภาพตัวอย่างระบบทดลอง · ไม่ใช่ประกาศจริง</text><text x="700" y="1760" text-anchor="middle" font-family="Noto Sans Thai, Tahoma, sans-serif" font-size="23" fill="#9a3029">ต้องแนบลายเซ็น CEO ที่บริษัทอนุมัติก่อนใช้งานเป็นประกาศจริง</text></svg>`;
     const posterImage=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    announcements.push({id:demoOfficialAnnouncementId,title:'ขอเชิญเข้าร่วมประชุม Town Hall ประจำไตรมาส 4/2569',content:'บริษัทขอเชิญพนักงานทุกแผนกเข้าร่วมการประชุม Town Hall เพื่อรับทราบผลการดำเนินงานและแผนงานของบริษัท ในวันอังคารที่ 22 ธันวาคม 2569 เวลา 14.00–16.00 น. ณ ห้องประชุมใหญ่ ชั้น 3 และผ่านระบบประชุมออนไลน์ ขอความร่วมมือเข้าร่วมประชุมให้ตรงเวลา',displayStart:localDateTime(now),displayEnd:localDateTime(displayEnd),ceoName:'ชื่อ CEO (รอระบุ)',posterImage,status:'published',attachments:[],createdAt:now.toISOString(),createdBy:'ฝ่ายทรัพยากรบุคคล · ตัวอย่างระบบทดลอง',updatedAt:now.toISOString(),updatedBy:'ฝ่ายทรัพยากรบุคคล'});
+    return {id:demoOfficialAnnouncementId,title:demoOfficialAnnouncementTitle,content:'บริษัทขอเชิญพนักงานทุกแผนกเข้าร่วมการประชุม Town Hall เพื่อรับทราบผลการดำเนินงานและแผนงานของบริษัท ในวันอังคารที่ 22 ธันวาคม 2569 เวลา 14.00–16.00 น. ณ ห้องประชุมใหญ่ ชั้น 3 และผ่านระบบประชุมออนไลน์ ขอความร่วมมือเข้าร่วมประชุมให้ตรงเวลา',displayStart:localDateTime(now),displayEnd:localDateTime(displayEnd),ceoName:'ชื่อ CEO (รอระบุ)',posterImage,status:'published',attachments:[],createdAt:now.toISOString(),createdBy:'ฝ่ายทรัพยากรบุคคล · ตัวอย่างระบบทดลอง',updatedAt:now.toISOString(),updatedBy:'ฝ่ายทรัพยากรบุคคล'};
+  };
+  if(!hasSavedAnnouncements&&!announcements.some(item=>item.id===demoOfficialAnnouncementId)){
+    announcements.push(createDemoOfficialAnnouncement());
   }
   const announcementCleanupKey='worktime_demo_announcement_cleanup_v1';
-  try{if(!localStorage.getItem(announcementCleanupKey)){if(hasSavedAnnouncements){announcements=announcements.filter(item=>item.title==='ขอเชิญเข้าร่วมประชุม Town Hall ประจำไตรมาส 4/2569').slice(0,1);localStorage.setItem(ANNOUNCEMENT_KEY,JSON.stringify(announcements));}localStorage.setItem(announcementCleanupKey,'1');}}catch{}
+  const announcementRecoveryKey='worktime_demo_kept_announcement_restore_v1';
+  try{
+    if(!localStorage.getItem(announcementCleanupKey)){
+      if(hasSavedAnnouncements){announcements=announcements.filter(item=>item.title===demoOfficialAnnouncementTitle).slice(0,1);localStorage.setItem(ANNOUNCEMENT_KEY,JSON.stringify(announcements));}
+      localStorage.setItem(announcementCleanupKey,'1');
+    }
+    if(!localStorage.getItem(announcementRecoveryKey)){
+      if(hasSavedAnnouncements&&announcements.length===0){announcements.push(createDemoOfficialAnnouncement());localStorage.setItem(ANNOUNCEMENT_KEY,JSON.stringify(announcements));}
+      localStorage.setItem(announcementRecoveryKey,'1');
+    }
+  }catch{}
   let approvalResultRequestId = '';
 
   if (!Array.isArray(leaves)) leaves = [];
