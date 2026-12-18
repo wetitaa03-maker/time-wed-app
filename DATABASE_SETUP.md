@@ -10,18 +10,19 @@ This repository contains the original static demo plus a separate Supabase-conne
 - Region: Southeast Asia (Singapore)
 - Project URL: `https://anfomjmnpnmghfvthbup.supabase.co`
 - Initial schema and RLS policies: applied successfully
-- Follow-up integrity migration: `supabase/migrations/202611140001_integrity_and_self_service.sql` (created in this review; hosted application status not verified)
-- Shared modules schema: `supabase/migrations/202611140002_worktime_modules.sql` (approval requests, announcements, payroll records, company settings, and employee editing)
-- Team leave calendar RPC: `supabase/migrations/202611140003_team_leave_calendar.sql` (created in this review; hosted application status not verified)
-- Employee profile fields and own salary access: `supabase/migrations/202611150001_employee_profile.sql` (hosted application status not verified)
-- Profile change requests: `supabase/migrations/202611200001_profile_change_requests.sql` (adds this request type to the approval workflow; hosted application status not verified)
-- Offsite work and distinct overtime approvals: `supabase/migrations/202611230001_outside_work_approval_types.sql` (adds OT on workdays, OT on holidays, holiday work, offsite approval, and offsite time certification; hosted application status not verified)
-- Demo parity feature foundation: `supabase/migrations/202611240001_demo_parity_features.sql` (adds half-day leave and attachments, annual leave entitlements, announcement read receipts, HR-only disciplinary records with audit events, department coverage validation, and audited HR clock/correction RPCs; created locally and not applied to the hosted database)
+- Follow-up integrity migration: `supabase/migrations/202611140001_integrity_and_self_service.sql` (applied to the hosted development project through SQL Editor on 2026-12-18)
+- Shared modules schema: `supabase/migrations/202611140002_worktime_modules.sql` (applied; approval requests, announcements, payroll records, company settings, and employee editing)
+- Team leave calendar RPC: `supabase/migrations/202611140003_team_leave_calendar.sql` (applied)
+- Employee profile fields and own salary access: `supabase/migrations/202611150001_employee_profile.sql` (applied)
+- Profile change requests: `supabase/migrations/202611200001_profile_change_requests.sql` (applied)
+- Offsite work and distinct overtime approvals: `supabase/migrations/202611230001_outside_work_approval_types.sql` (applied)
+- Demo parity feature foundation: `supabase/migrations/202611240001_demo_parity_features.sql` (applied; adds half-day leave and attachments, annual leave entitlements, announcement receipts, HR-only disciplinary records, department coverage validation, and audited HR clock/correction RPCs)
+- Migration history: SQL Editor applied these scripts, but Supabase CLI's migration ledger is still empty. Reconcile/repair the ledger before running `supabase db push`; do not re-run the baseline migration against this existing schema.
 - Browser connection: `supabase-config.js` uses the project URL and publishable key
 - Seed data: one Vandee Online company row, 8 departments, and 2 standard shifts
 - Attendance and employee rows: still empty; no real employee data was entered
 
-Before using the hosted development project, apply the migrations in order in its SQL Editor, including the demo parity migration. Creating files in this repository does not change the hosted database by itself.
+The hosted development project already has the baseline and follow-up schema migrations applied. Creating or editing migration files does not change the hosted database by itself. Before a future CLI deployment, first reconcile the empty migration ledger with the migrations already applied through SQL Editor.
 
 ## Why Supabase
 
@@ -37,7 +38,7 @@ The website is currently static and deployed through Vercel. Supabase provides P
 - Leave requests and HR review access
 - An audit-event table for future trusted server-side writes
 
-The connected Supabase interface supports email/password sign-in, employee clock-in/out, leave requests and cancellation, HR attendance/leave review, general approvals, announcements, payroll, company settings, shift definitions and assignments, employee create/edit, HR reports with date filters and CSV export. The department leave calendar requires migration 003 and reveals no leave reasons to coworkers. A profile change request form is now present in the connected employee profile, with HR review through the shared approvals page; it requires migration `202611200001_profile_change_requests.sql`. The local interface now shares the demo-style sidebar and includes monthly dashboards, attendance review, announcement acknowledgement, half-day leave, entitlement screens, monthly shift assignment, and discipline/attendance audit workflows. Features added by `202611240001_demo_parity_features.sql` remain unavailable on the hosted database until that migration is applied. The demo and real modes still have differences in data rules and some detail workflows; do not use demo modules for company records.
+The connected Supabase interface supports email/password sign-in, employee clock-in/out, leave requests and cancellation, HR attendance/leave review, general approvals, announcements, payroll, company settings, shift definitions and assignments, employee create/edit, HR reports with date filters and CSV export. The department leave calendar reveals no leave reasons to coworkers. The connected employee profile supports profile change requests with HR review. The hosted database now includes the parity schema; application behavior should still be checked with a test employee and HR account before company rollout. The demo and real modes still have differences in data rules and some detail workflows; do not use demo modules for company records.
 
 ## Re-create in another development project
 
