@@ -241,6 +241,7 @@
 .employee-announcement-card.official .employee-announcement-card-image{display:block;width:min(100%,920px);height:auto;max-height:none;object-fit:contain;margin:0 auto;background:#fbfaf6}
 .employee-announcement-dialog .employee-announcement-image{width:100%;max-height:72vh;object-fit:contain;margin:0 auto 14px;background:#fbfaf6}
 .employee-announcement-dialog{width:min(900px,calc(100vw - 32px))}
+.employee-off-day-dialog{width:min(560px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid #e5ebf3;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 24px 72px #10234238}.employee-off-day-dialog::backdrop{background:#10234288;backdrop-filter:blur(2px)}.employee-off-day-dialog .panel-head{margin-bottom:14px}.employee-off-day-shift{padding:13px 0;border-top:1px solid var(--line)}.employee-off-day-shift h3{margin:0 0 7px;font-size:14px}.employee-off-day-shift p{margin:0;line-height:1.7;color:var(--muted)}
 .announcement-popup.official-image-only{position:relative;padding:12px 16px 18px}
 .announcement-popup.official-image-only .announcement-popup-top{position:absolute;z-index:2;top:10px;right:10px;margin:0}
 .announcement-popup.official-image-only .announcement-popup-top .icon-button{background:#fff;border-radius:50%;box-shadow:0 2px 10px #10234233}
@@ -323,3 +324,104 @@
 .document-request-notice{margin-bottom:14px}.document-request-filter{display:grid;grid-template-columns:1fr;gap:6px;min-width:220px;color:#596a82;font-size:10px;font-weight:700}.document-request-filter select,.document-signature-field input{padding:8px 10px;border:1px solid #dfe6ef;border-radius:7px;background:#fff;color:#32445e;font:inherit}.document-signature-field{display:grid;gap:5px;margin:0 0 7px;color:#405671;font-size:10px;font-weight:700}.document-signature-field input{width:100%;min-width:180px;font-size:10px}.document-request-body td:last-child{min-width:220px}
 
 .employee-discipline-history{display:grid;gap:10px}.employee-discipline-record{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px;border:1px solid #e1e8f0;border-radius:8px;background:#fff}.employee-discipline-record>div{min-width:0}.employee-discipline-record b,.employee-discipline-record span{display:block}.employee-discipline-record span{margin-top:3px;color:#728197;font-size:12px}.employee-discipline-record p{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.discipline-details-preview{display:-webkit-box;max-width:360px;overflow:hidden;text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}.employee-discipline-record .button{flex:none}@media(max-width:600px){.employee-discipline-record{flex-direction:column}.employee-discipline-record .button{width:100%}}
+.hr-day-off,.off{color:#c62828!important;font-weight:700}
+.hr-days-off{display:flex;flex-wrap:wrap;gap:6px 12px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;min-width:0}
+.hr-days-off legend{font-size:.85rem;font-weight:600;padding:0 4px}
+.hr-days-off label{display:inline-flex;align-items:center;gap:4px;font-size:.85rem}
+.hr-days-off input{width:auto}
+.shift-employee-row>.hr-days-off{grid-column:1/-1}
+.hr-entitlement-filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.hr-roster-panel{margin:14px 0}
+/* Payroll item form shared by the demo and connected views. */
+.wt-payroll-heading,.wt-payroll-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.wt-payroll-heading{justify-content:space-between}
+.wt-payroll-heading h2{margin:0 0 .3rem}
+.wt-payroll-heading p,.wt-payroll-hint{margin:.35rem 0;color:#536174;font-size:.9rem}
+.wt-payroll-hint{margin:1rem 0}
+.wt-payroll-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:.85rem;margin:1rem 0}
+.wt-payroll-form label{display:flex;flex-direction:column;gap:.35rem;font-size:.9rem;font-weight:600}
+.wt-payroll-form input:not([type=checkbox]),.wt-payroll-form select{width:100%;min-width:0;padding:.6rem;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172033;font:inherit}
+.wt-payroll-form .wt-payroll-check{flex-direction:row;align-items:center}
+.wt-payroll-actions button,.wt-payroll-table button{border:1px solid #cbd5e1;border-radius:8px;padding:.5rem .8rem;background:#fff;color:#1e3a5f;cursor:pointer;font:inherit;font-size:.9rem}
+.wt-payroll-form [data-save]{background:#2458ae;color:white;border-color:#2458ae}
+.wt-payroll-actions button:disabled,.wt-payroll-table button:disabled{opacity:.55;cursor:wait}
+.wt-payroll-message{color:#17633b;font-size:.9rem}
+.wt-payroll-message.is-error{color:#a32323}
+.wt-payroll-table{overflow:auto}
+.wt-payroll-table table{width:100%;border-collapse:collapse;text-align:left}
+.wt-payroll-table th,.wt-payroll-table td{padding:.65rem;border-bottom:1px solid #dce3ec;white-space:nowrap}
+.wt-payroll-table small{display:block;white-space:normal;color:#536174}
+.wt-payroll-actions [hidden],.wt-payroll-form [hidden]{display:none}
+
+.document-request-notice strong{color:#b42318;font-weight:700}.document-request-filter[hidden]{display:none}
+/* Compact employee lookup in the demo HR approval page. */
+.demo-mode .hr-request-tools{margin:10px 0 14px;border:1px solid #dce5ef;border-radius:12px;background:#f8fafc;color:#344a66;overflow:hidden}
+.demo-mode .hr-request-tools[hidden]{display:none!important}
+.demo-mode .hr-request-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;cursor:pointer;list-style:none}
+.demo-mode .hr-request-details>summary::-webkit-details-marker{display:none}
+.demo-mode .hr-request-details>summary b,.demo-mode .hr-request-details>summary small{display:block}
+.demo-mode .hr-request-details>summary b{font-size:13px;color:#263e5b}
+.demo-mode .hr-request-details>summary small{font-size:11px;color:#667b92;margin-top:3px}
+.demo-mode .hr-request-expand{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e5edf6;color:#34577b;font-size:18px}
+.demo-mode .hr-request-details[open] .hr-request-expand{transform:rotate(180deg)}
+.demo-mode .hr-request-content{border-top:1px solid #dce5ef;padding:12px 14px}
+.demo-mode .hr-request-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(90px,130px);gap:10px}
+.demo-mode .hr-request-filters label{display:grid;gap:4px;font-size:11px;font-weight:600;color:#526780}
+.demo-mode .hr-request-filters select,.demo-mode .hr-request-filters input{width:100%;min-width:0;padding:8px;border:1px solid #d4deea;border-radius:7px;background:white;color:#263e5b;font:inherit}
+.demo-mode .hr-request-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.demo-mode #hrRequestBalance{font-size:12px;color:#526780}
+.demo-mode #hrRequestBalance h3{font-size:13px;margin:8px 0}
+.demo-mode #hrRequestBalance .table-wrap{max-height:280px;overflow:auto;border:1px solid #dce5ef;border-radius:8px;background:white}
+.demo-mode #hrRequestBalance th,.demo-mode #hrRequestBalance td{padding:7px 10px;font-size:12px}
+.demo-mode #hrRequestBalance th{position:sticky;top:0;background:#edf3f9}
+@media(max-width:600px){.demo-mode .hr-request-filters{grid-template-columns:1fr}.demo-mode .hr-request-content{padding:10px}}
+/* Leave selectors in the local demo. */
+.demo-mode .hr-entitlement-filters,.demo-mode #demoEntForm{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  align-items:end;padding:14px;margin:12px 0;border:1px solid #dce6f1;
+  border-radius:12px;background:#f6f9fd;
+}
+.demo-mode .hr-entitlement-filters label,.demo-mode #demoEntForm label,
+.demo-mode .hr-request-filters label{
+  display:grid;gap:6px;color:#405774;font-size:12px;font-weight:650;min-width:0;
+}
+.demo-mode .hr-entitlement-filters select,.demo-mode .hr-entitlement-filters input,
+.demo-mode #demoEntForm select,.demo-mode #demoEntForm input,
+.demo-mode .hr-request-filters select,.demo-mode .hr-request-filters input{
+  width:100%;min-width:0;min-height:40px;box-sizing:border-box;
+  padding:9px 12px;border:1px solid #cfdbea;border-radius:9px;
+  background-color:#fff;color:#263d58;font:inherit;font-size:13px;font-weight:500;
+  box-shadow:0 1px 2px #1d41600a;transition:border-color .15s,box-shadow .15s;
+}
+.demo-mode .hr-entitlement-filters select,.demo-mode #demoEntForm select,
+.demo-mode .hr-request-filters select{
+  appearance:none;padding-right:34px;background-repeat:no-repeat;background-position:right 12px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23546f8f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+.demo-mode #demoEntYear,.demo-mode #hrRequestYear{
+  padding-left:36px;background-repeat:no-repeat;background-position:12px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23546f8f' stroke-width='1.4' stroke-linecap='round'%3E%3Crect x='2' y='4' width='12' height='10' rx='2'/%3E%3Cpath d='M5 2v4m6-4v4M2 8h12'/%3E%3C/svg%3E");
+}
+.demo-mode .hr-entitlement-filters :is(select,input):focus-visible,
+.demo-mode #demoEntForm :is(select,input):focus-visible,
+.demo-mode .hr-request-filters :is(select,input):focus-visible{
+  outline:2px solid #8bb9ed;outline-offset:2px;border-color:#4987cc;box-shadow:0 0 0 3px #dbeafe;
+}
+.demo-mode .hr-request-filters{padding:12px;background:#f0f5fb;border:1px solid #dce6f1;border-radius:10px}
+.demo-mode #demoEntForm .button{justify-self:start}
+@media(max-width:600px){
+  .demo-mode .hr-entitlement-filters,.demo-mode #demoEntForm{grid-template-columns:1fr;padding:10px}
+}
+.demo-mode #demoEntForm[hidden],.demo-mode #demoEntPersonWrap[hidden]{display:none!important}
+.demo-mode #demoEntYear,.demo-mode #hrRequestYear{border-radius:9px}
+.demo-mode .demo-leave-policy .leave-policy-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0;
+}
+.demo-mode .leave-policy-grid label{display:grid;gap:6px;font-size:12px;font-weight:650;color:#405774}
+.demo-mode .leave-policy-input{display:flex;align-items:center;border:1px solid #cfdbea;border-radius:9px;background:#fff;overflow:hidden}
+.demo-mode .leave-policy-input:focus-within{outline:2px solid #8bb9ed;outline-offset:2px}
+.demo-mode .leave-policy-input input{width:100%;min-width:0;min-height:39px;padding:8px 10px;border:0;background:transparent;color:#263d58;font:inherit}
+.demo-mode .leave-policy-input span{white-space:nowrap;padding:0 10px;color:#667b92;font-size:11px;font-weight:500}
+.demo-mode .leave-policy-check{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:12px;color:#405774}
+@media(max-width:850px){.demo-mode .demo-leave-policy .leave-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.demo-mode .demo-leave-policy .leave-policy-grid{grid-template-columns:1fr}}

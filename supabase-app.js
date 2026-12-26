@@ -12,11 +12,12 @@
   const statusTh = value => ({pending:'รออนุมัติ',approved:'อนุมัติ',rejected:'ไม่อนุมัติ',cancelled:'ยกเลิก'})[value] || value;
   const showMessage = (target, message, type='') => { const el = document.querySelector(target); if (!el) return; el.textContent = message || ''; el.className = `sb-status${type ? ` ${type}` : ''}`; el.hidden = !message; };
   let client, session, profile, employee, activeView='home', loading=false, activeShiftDepartmentId='', headerClockTimer, pushSdkPromise=null;
+  const connectedCalendarState={};
   let employees=[], attendance=[], leaves=[], teamLeaveCalendar=[], departments=[], approvalRequests=[], announcements=[], shifts=[], shiftAssignments=[], payrollRecords=[], compensation=[], companySettings=null;
   let approvalsAvailable=false, announcementsAvailable=false, payrollAvailable=false, settingsAvailable=false, employeeExtrasAvailable=false, editingAnnouncementId='', editingEmployeeId='';
-  const approvalLabels={ot:'ทำงานล่วงเวลา (OT)',ot_workday:'ขอโอทีวันทำงาน',ot_holiday:'ขอโอทีวันหยุด',holiday_work:'ขอทำงานวันหยุด',outside_work:'ขออนุมัติทำงานนอกสถานที่',time_certification:'ขอรับรองสถานที่และเวลาทำงานนอกสถานที่',expense_transport:'เบิกค่ารถหรือค่าพาหนะ',expense_meal:'เบิกค่าอาหารและเครื่องดื่ม',expense_entertain:'เบิกค่า Entertain',expense_event:'เบิกค่า Event',expense_other:'เบิกค่าใช้จ่ายอื่น ๆ',time_adjust:'ปรับปรุงเวลาเข้า–ออก',shift_change:'เปลี่ยนกะทำงาน',offday_change:'เปลี่ยนกะวันหยุด',document:'ขอเอกสารบริษัท',special_earning:'ขอเงินได้พิเศษหรือรางวัล',profile_change:'ขอแก้ไขข้อมูลส่วนตัว'};
+  const approvalLabels={ot:'ทำงานล่วงเวลา (OT)',ot_workday:'ขอโอทีวันทำงาน',ot_holiday:'ขอโอทีวันหยุด',holiday_work:'ขอทำงานวันหยุด',outside_work:'ขออนุมัติทำงานนอกสถานที่',time_certification:'ขอรับรองสถานที่และเวลาทำงานนอกสถานที่',expense_transport:'เบิกค่ารถหรือค่าพาหนะ',expense_meal:'เบิกค่าอาหารและเครื่องดื่ม',expense_entertain:'เบิกค่า Entertain',expense_event:'เบิกค่า Event',expense_other:'เบิกค่าใช้จ่ายอื่น ๆ',time_adjust:'ปรับปรุงเวลาเข้า–ออก',shift_change:'ขอเปลี่ยนกะ',offday_change:'ขอสลับวันหยุด',document:'ขอเอกสารบริษัท',special_earning:'ขอเงินได้พิเศษหรือรางวัล',profile_change:'ขอแก้ไขข้อมูลส่วนตัว'};
   const documentTypes=['หนังสือรับรองการทำงาน','หนังสือรับรองเงินเดือน','สำเนาสัญญาจ้าง','แบบฟอร์มลาออก (กรอกวันทำงานวันสุดท้ายในรายละเอียด)','เอกสารรับรองการทำงานนอกสถานที่/ออกกอง','เอกสารอื่น ๆ'];
-  const approvalFieldLabels={date:'วันที่',startTime:'เวลาเริ่ม',endTime:'เวลาสิ้นสุด',workLocation:'สถานที่ทำงาน',workStartTime:'เวลาเริ่มงาน',workEndTime:'เวลาเลิกงาน',workAssignment:'งานหรือภารกิจ',amount:'จำนวนเงิน',expenseDescription:'รายละเอียดค่าใช้จ่าย',requestedCheckIn:'เวลาเข้าใหม่',requestedCheckOut:'เวลาออกใหม่',effectiveMonth:'เดือนที่เริ่มมีผล',requestedShift:'กะที่ขอ',offDayOne:'วันหยุดวันแรก',offDayTwo:'วันหยุดวันที่สอง',documentType:'ประเภทเอกสาร',documentCopies:'จำนวนชุด',neededBy:'วันที่ต้องการ',earningType:'ประเภทรายได้',earningBase:'ฐานคำนวณ',earningRate:'อัตรา (%)',calculatedAmount:'ยอดคำนวณ',field:'ข้อมูลที่ต้องการแก้ไข',value:'ข้อมูลใหม่'};
+  const approvalFieldLabels={date:'วันที่',startTime:'เวลาเริ่ม',endTime:'เวลาสิ้นสุด',workLocation:'สถานที่ทำงาน',workStartTime:'เวลาเริ่มงาน',workEndTime:'เวลาเลิกงาน',workAssignment:'งานหรือภารกิจ',amount:'จำนวนเงิน',expenseDescription:'รายละเอียดค่าใช้จ่าย',requestedCheckIn:'เวลาเข้าใหม่',requestedCheckOut:'เวลาออกใหม่',effectiveMonth:'เดือนที่เริ่มมีผล',requestedShift:'กะที่ขอ',offDate:'วันหยุดเดิม',workDate:'วันที่หยุดแทน',offDayOne:'วันหยุดวันแรก',offDayTwo:'วันหยุดวันที่สอง',documentType:'ประเภทเอกสาร',documentCopies:'จำนวนชุด',neededBy:'วันที่ต้องการ',earningType:'ประเภทรายได้',earningBase:'ฐานคำนวณ',earningRate:'อัตรา (%)',calculatedAmount:'ยอดคำนวณ',field:'ข้อมูลที่ต้องการแก้ไข',value:'ข้อมูลใหม่'};
 
   function errorText(error) {
     const message = String(error?.message || error || 'เกิดข้อผิดพลาด');
@@ -45,6 +46,8 @@
     document.body.classList.remove('supabase-mode');
     document.body.classList.add('demo-mode');
     root.hidden=true; appShell.hidden=true; demoLogin.hidden=false;
+    window.refreshWorkTimeDemoLogin?.();
+    bindDemoLoginFallback(demoLogin);
     if(!demoLogin.querySelector('#returnToEntry')) {
       const button=document.createElement('button');
       button.type='button'; button.id='returnToEntry'; button.className='button ghost';
@@ -55,10 +58,55 @@
     }
   }
 
+  function bindDemoLoginFallback(demoLogin) {
+    const departmentSelect=demoLogin.querySelector('#demoLoginDepartment');
+    const employeeSelect=demoLogin.querySelector('#demoLoginEmployee');
+    const form=demoLogin.querySelector('#demoLoginForm');
+    if(!departmentSelect||!employeeSelect||!form)return;
+
+    const loadEmployees=()=>{
+      try {
+        const data=JSON.parse(localStorage.getItem('worktime_employees_v1')||'[]');
+        return Array.isArray(data)?data.filter(person=>person&&person.id&&person.name&&person.status==='active'):[];
+      } catch { return []; }
+    };
+    const normalize=value=>{
+      const text=String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ');
+      return /^(hr|ฝ่าย\s*hr|ทรัพยากรบุคคล|ฝ่ายทรัพยากรบุคคล)$/i.test(text)?'HR':text;
+    };
+    const syncEmployees=()=>{
+      const department=normalize(departmentSelect.value),selected=employeeSelect.value;
+      const employees=loadEmployees();
+      const people=department==='HR'
+        ? [employees.find(person=>person.id==='demo-hr-account')||{id:'demo-hr-account',name:'ศิริพร พรหมดี',department:'HR',status:'active'}]
+        : employees.filter(person=>normalize(person.department)===department);
+      employeeSelect.replaceChildren(new Option(department?(people.length?'เลือกชื่อ':'ไม่พบบัญชีในแผนกนี้'):'เลือกแผนกก่อน',''));
+      people.forEach(person=>employeeSelect.add(new Option(`${person.name} · ${person.id==='demo-hr-account'?'บัญชี HR':'พนักงาน '+department}`,person.id)));
+      employeeSelect.disabled=!department||people.length===0;
+      if(people.some(person=>person.id===selected))employeeSelect.value=selected;
+    };
+    if(!departmentSelect.dataset.demoLoginFallbackBound){
+      departmentSelect.addEventListener('change',syncEmployees);
+      departmentSelect.addEventListener('input',syncEmployees);
+      departmentSelect.dataset.demoLoginFallbackBound='true';
+    }
+    syncEmployees();
+    if(!form.dataset.demoLoginFallbackBound){
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const id=employeeSelect.value;
+        if(!id){syncEmployees();employeeSelect.focus();return;}
+        if(typeof window.startWorkTimeDemoSession==='function')window.startWorkTimeDemoSession(id);
+      },true);
+      form.dataset.demoLoginFallbackBound='true';
+    }
+  }
+
   function shell() {
     const hr = roleIsHr(profile);
     const items = hr
-      ? [['home','▦','ภาพรวม'],['team','♙','จัดการพนักงาน'],['shifts','◷','จัดการกะ'],['calendar','▦','ตารางวันหยุดพนักงาน'],['leave','▣','คำขออนุมัติ'],['requests','▧','คำขออื่น ๆ'],['history','▤','ประวัติการลงเวลา'],['reports','▧','รายงาน'],['payroll','฿','สลิปและเงินเดือน'],['announcements','▣','จัดการประกาศ'],['settings','⚙','ตั้งค่าระบบ']]
+      ? [['home','▦','ภาพรวม'],['team','♙','จัดการพนักงาน'],['shifts','◷','จัดการกะ'],['discipline','▤','หนังสือเตือนและการลงโทษ'],['calendar','▦','ตารางวันหยุดพนักงาน'],['leave','▣','คำขออนุมัติ'],['requests','▧','คำขออื่น ๆ'],['history','▤','ประวัติการลงเวลา'],['reports','▧','รายงาน'],['payroll','฿','สลิปและเงินเดือน'],['announcements','▣','จัดการประกาศ'],['settings','⚙','ตั้งค่าระบบ']]
       : [['home','⌂','หน้าแรกของฉัน'],['profile','♙','โปรไฟล์ของฉัน'],['history','▤','ประวัติของฉัน'],['leave','▣','คำขอลา'],['calendar','▦','ตารางวันหยุดแผนก'],['requests','▧','คำขออนุมัติ'],['announcements','▣','ประกาศข่าวสาร'],['payroll','฿','สลิปเงินเดือน']];
     const labels = Object.fromEntries(items.map(([key,,label])=>[key,label]));
     const activeLabel = labels[activeView] || (hr?'ภาพรวม':'หน้าแรกของฉัน');
@@ -143,24 +191,37 @@
     } catch(error) { console.warn('Notification delivery was not completed',error); }
   }
 
+  async function loadAllRows(makeQuery) {
+    const data=[];
+    for(let offset=0;;offset+=1000){
+      const result=await makeQuery().range(offset,offset+999);
+      if(result.error)return {error:result.error};
+      data.push(...(result.data||[]));
+      if((result.data||[]).length<1000)return {data};
+    }
+  }
   async function reloadData() {
     const today=bangkokDate();
     const queries=[
       loadEmployeeRows(),
       client.from('attendance').select('id,employee_id,work_date,clock_in_at,clock_out_at,source').gte('work_date',new Date(Date.now()-35*86400000).toISOString().slice(0,10)).order('work_date',{ascending:false}),
       client.from('attendance').select('id,employee_id,work_date,clock_in_at,clock_out_at,source').is('clock_out_at',null),
-      client.from('leave_requests').select('id,company_id,employee_id,leave_type,start_date,end_date,reason,status,decided_by,decided_at,decision_note,created_at,updated_at').order('created_at',{ascending:false}).limit(200),
+      loadAllRows(()=>client.from('leave_requests').select('id,company_id,employee_id,leave_type,start_date,end_date,duration_part,reason,status,decided_by,decided_at,decision_note,created_at,updated_at').order('created_at',{ascending:false}).order('id')),
       client.from('departments').select('id,name').order('name'),
-      client.from('approval_requests').select('id,company_id,employee_id,request_type,fields,details,attachments,status,reviewed_by,reviewed_at,review_reason,result_attachments,document_completed_at,document_completed_by,created_at,updated_at').order('created_at',{ascending:false}).limit(200),
+      loadAllRows(()=>client.from('approval_requests').select('id,company_id,employee_id,request_type,fields,details,attachments,status,reviewed_by,reviewed_at,review_reason,result_attachments,document_completed_at,document_completed_by,created_at,updated_at').order('created_at',{ascending:false}).order('id')),
       client.from('announcements').select('id,company_id,title,content,image_url,related_start,related_end,related_start_time,related_end_time,display_start,display_end,status,attachments,created_by,updated_by,created_at,updated_at').order('display_start',{ascending:false}).limit(200),
       client.from('shifts').select('id,company_id,name,work_start,work_end,late_grace_minutes,active').order('name'),
       client.from('employee_shifts').select('id,company_id,employee_id,shift_id,effective_from,effective_to').order('effective_from',{ascending:false}),
-      client.from('payroll_records').select('id,company_id,employee_id,pay_period,version,base_salary,special_earnings,gross_income,prepared_by,created_at').order('pay_period',{ascending:false}).limit(500),
-      client.from('employee_compensation').select('employee_id,monthly_salary,currency_code'),
+      client.from('payroll_records').select('*').order('pay_period',{ascending:false}).limit(500),
+      client.from('employee_compensation').select('*'),
       client.from('company_settings').select('company_id,settings,annual_leave_quota').maybeSingle(),
-      client.rpc('employee_leave_calendar')
+      client.rpc('employee_leave_calendar'),
+      loadAllRows(()=>client.from('leave_entitlements').select('id,employee_id,leave_year,leave_type,total_days').order('id')),
+      roleIsHr(profile)?client.from('disciplinary_records').select('id,employee_id,incident_date,record_type,subject,details,action_taken,form_data,status').order('incident_date',{ascending:false}):Promise.resolve({data:[]}),
+      loadAllRows(()=>client.from('approval_requests').select('id,employee_id,request_type,fields,status,reviewed_at,created_at').in('request_type',['shift_change','offday_change']).in('status',['pending','approved']).order('id'))
     ];
     const results=await Promise.all(queries);
+    leaveEntitlements=results[13].error?[]:results[13].data||[];disciplineAvailable=!results[14].error;disciplineRows=results[14].data||[];scheduleRequests=results[15].data||[];
     const requiredBad=results.slice(0,5).find(result=>result.error); if (requiredBad) throw requiredBad.error;
     const approvalResult=results[5],announcementResult=results[6],payrollResult=results[9],settingsResult=results[11],calendarResult=results[12],missingTable=error=>error&&/PGRST205|42P01|could not find the table|relation .* does not exist/i.test(`${error.code||''} ${error.message||''}`);
     if(calendarResult.error&&/PGRST202|42883|could not find the function|function .* does not exist/i.test(`${calendarResult.error.code||''} ${calendarResult.error.message||''}`))teamLeaveCalendar=[];
@@ -204,6 +265,7 @@
     if(activeView==='history') { renderHistoryView(view); return; }
     if(activeView==='calendar') { renderCalendarView(view); return; }
     if(activeView==='payroll') { renderPayrollView(view); return; }
+    if(activeView==='discipline'&&roleIsHr(profile)){renderConnectedDiscipline(view);return;}
     if(activeView==='shifts'&&roleIsHr(profile)) { renderShiftsView(view); return; }
     if(activeView==='settings'&&roleIsHr(profile)) { renderSettingsView(view); return; }
     if(activeView==='reports'&&roleIsHr(profile)) { renderReportsView(view); return; }
@@ -232,9 +294,92 @@
     bindLeaveDecisions(view);
   }
 
+  let leaveEntitlements=[],disciplineRows=[],disciplineAvailable=false,scheduleRequests=[];
+  function connectedAssignment(id,date) {
+    return shiftAssignments.filter(row=>row.employee_id===id&&row.effective_from<=date&&(!row.effective_to||row.effective_to>=date)).sort((a,b)=>b.effective_from.localeCompare(a.effective_from))[0]||null;
+  }
+  function connectedWeeklyOff(id,date) {
+    const saved=companySettings?.settings?.weeklyDaysOff||{},assignment=connectedAssignment(id,date);
+    if(assignment&&Array.isArray(saved[assignment.id]))return saved[assignment.id];
+    const previous=shiftAssignments.filter(row=>row.employee_id===id&&row.effective_from<=date&&Array.isArray(saved[row.id])).sort((a,b)=>b.effective_from.localeCompare(a.effective_from))[0];
+    return previous?saved[previous.id]:[];
+  }
+  function connectedShift(id,date) {
+    const assignment=connectedAssignment(id,date),change=WorkTimeHR.shiftChange(scheduleRequests,id,date,assignment?.effective_from||'');
+    return shifts.find(row=>row.id===(change?.fields?.requestedShift||assignment?.shift_id))||null;
+  }
+  function connectedRosterDay(person,date) {
+    if(WorkTimeHR.dayOff(scheduleRequests,person.id,date,connectedWeeklyOff(person.id,date)))return {off:true};
+    const leave=leaves.find(r=>r.employee_id===person.id&&r.status==='approved'&&r.start_date<=date&&r.end_date>=date);if(leave)return {off:false,label:'ลา · '+leave.leave_type};
+    const shift=connectedShift(person.id,date);
+    return {off:false,label:shift?shift.name+' · '+String(shift.work_start).slice(0,5)+'–'+String(shift.work_end).slice(0,5):'ยังไม่กำหนดกะ'};
+  }
+  function connectedCalendarDay(person,date) {
+    if(WorkTimeHR.dayOff(scheduleRequests,person.id,date,connectedWeeklyOff(person.id,date)))return {kind:'off'};
+    const leave=leaves.find(r=>r.employee_id===person.id&&r.status==='approved'&&r.start_date<=date&&r.end_date>=date);
+    const partial=leave&&['morning','afternoon'].includes(leave.duration_part);
+    if(leave&&!partial)return {kind:'leave',note:leave.leave_type};
+    const shift=connectedShift(person.id,date);
+    if(!shift)return {kind:'unassigned',note:partial?'ลาครึ่งวัน':''};
+    return {kind:'shift',name:shift.name,start:shift.work_start,end:shift.work_end,
+      note:partial?'ลา'+(leave.duration_part==='morning'?'ครึ่งวันช่วงเช้า':'ครึ่งวันช่วงบ่าย'):''};
+  }
+  function renderConnectedRoster(view,month) {
+    const hr=roleIsHr(profile),people=employees.filter(p=>p.status==='active').map(p=>({
+      id:p.id,code:p.employee_code,name:p.full_name,departmentId:p.department_id,department:p.department_name,startDate:p.start_date,source:p
+    }));
+    const panel=document.createElement('section');panel.className='sb-card sb-wide';
+    view.prepend(panel);
+    WorkTimeCalendar.mount(panel,{people,departments:hr?departments:departments.filter(d=>d.id===employee?.department_id),
+      initialMonth:month,notice:hr?'':'แสดงข้อมูลตารางงานของบัญชีที่เข้าสู่ระบบ',
+      getDay:(p,date)=>connectedCalendarDay(p.source,date)},connectedCalendarState);
+  }
+  function printConnectedRequest(row,isLeave=false,download=false) {
+    const person=employees.find(p=>p.id===row.employee_id)||{},fields=isLeave?{leaveType:row.leave_type,start:row.start_date,end:row.end_date,period:row.duration_part}:{...(row.fields||{})};
+    if(fields.requestedShift){const shift=shifts.find(s=>s.id===fields.requestedShift);if(shift)fields.requestedShift=shift.name+' · '+String(shift.work_start).slice(0,5)+'–'+String(shift.work_end).slice(0,5);}
+    const labels={leaveType:'ประเภทการลา',start:'วันเริ่ม',end:'วันสิ้นสุด',period:'ช่วงการลา',...approvalFieldLabels};
+    const who={name:person.full_name,code:person.employee_code,department:person.department_name},title=isLeave?'คำขอลา':approvalLabels[row.request_type]||row.request_type,details=isLeave?row.reason:row.details,status=statusTh(row.status),created=String(row.created_at||'').slice(0,10),reviewed=row.review_reason||row.decision_note||'',rows=WorkTimeHR.requestRows(who,fields,details,status,created,reviewed,labels);if(download){WorkTimeHR.downloadPdf(title,rows,title+'_'+(person.employee_code||row.id));return;}WorkTimeHR.printHtml('คำขออนุมัติ',WorkTimeHR.requestDocument(who,title,fields,details,status,created,reviewed,labels),()=>showMessage('#sbGlobalMessage','กรุณาอนุญาตหน้าต่างพิมพ์','error'),rows);
+  }
+  function renderEntitlementPanel(view,hr) {
+    const year=String(new Date().getFullYear()),people=hr?employees.filter(p=>p.status==='active'):[employee].filter(Boolean);
+    const panel=document.createElement('section');panel.className='sb-card sb-wide';
+    panel.innerHTML=`<h2>สิทธิ์การลา</h2><div class="sb-form-grid"><label>พนักงาน<select class="sb-input" data-ent-person>${people.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></label><label>ปี ค.ศ.<input class="sb-input" type="number" min="2000" max="2200" value="${year}" data-ent-year></label></div><div data-ent-table></div>${hr?`<form class="sb-form" data-ent-form><label>ประเภทการลา<select class="sb-input" name="type">${WorkTimeHR.leaveTypes.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label><label>จำนวนวันที่ได้รับสิทธิ์<input class="sb-input" name="days" type="number" min="0" max="366" step="0.5" required></label><button class="sb-button" type="submit">บันทึกสิทธิ์</button></form>`:''}`;
+    view.append(panel);
+    const person=panel.querySelector('[data-ent-person]'),yearInput=panel.querySelector('[data-ent-year]');
+    function draw(){
+      const y=yearInput.value,id=person.value,types=[...new Set([...WorkTimeHR.leaveTypes,...leaveEntitlements.filter(r=>r.employee_id===id&&String(r.leave_year)===y).map(r=>r.leave_type)])];
+      panel.querySelector('[data-ent-table]').innerHTML=`<div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>ประเภท</th><th>ได้รับสิทธิ์</th><th>ใช้ไป</th><th>คงเหลือ</th></tr></thead><tbody>${types.map(type=>{const ent=leaveEntitlements.find(r=>r.employee_id===id&&String(r.leave_year)===y&&r.leave_type===type),used=leaves.filter(r=>r.employee_id===id&&r.status==='approved'&&r.leave_type===type).reduce((n,r)=>n+WorkTimeHR.usedDays(r.start_date,r.end_date,r.duration_part,y),0);return `<tr><td>${esc(type)}</td><td>${ent?ent.total_days:'ยังไม่กำหนด'}</td><td>${used}</td><td>${ent?Math.max(0,Number(ent.total_days)-used):'—'}</td></tr>`;}).join('')}</tbody></table></div>`;
+    }
+    person.addEventListener('change',draw);yearInput.addEventListener('change',draw);draw();
+    panel.querySelector('[data-ent-form]')?.addEventListener('submit',async event=>{
+      event.preventDefault();const form=event.currentTarget,year=Number(yearInput.value),days=Number(form.elements.days.value);
+      if(!person.value||!Number.isInteger(year)||year<2000||year>2200||!Number.isFinite(days)||days<0||days>366)return;
+      setLoading(true);try{const {error}=await client.from('leave_entitlements').upsert({company_id:profile.company_id,employee_id:person.value,leave_year:year,leave_type:form.elements.type.value,total_days:days,updated_by:session.id},{onConflict:'employee_id,leave_year,leave_type'});if(error)throw error;await reloadData();renderView();showMessage('#sbGlobalMessage','บันทึกสิทธิ์การลาแล้ว','success');}catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}finally{setLoading(false);}
+    });
+  }
+  function renderConnectedDiscipline(view) {
+    if(!disciplineAvailable){view.innerHTML='<section class="sb-card"><h2>หนังสือเตือนและการลงโทษ</h2><p>กรุณาใช้ migration 202611250001_hr_rosters_and_documents.sql ก่อนใช้งาน</p></section>';return;}
+    view.innerHTML=`<section class="sb-card"><h2>บันทึกหนังสือเตือนและการลงโทษ</h2><form id="sbDisciplineForm" class="sb-form"><label>พนักงาน<select class="sb-input" name="employee" required><option value="">เลือกพนักงาน</option>${employees.filter(p=>p.status==='active').map(p=>`<option value="${esc(p.id)}">${esc(p.employee_code)} · ${esc(p.full_name)}</option>`).join('')}</select></label><label>ประเภทการเตือน<select class="sb-input" name="selection">${Object.entries(WorkTimeHR.warningTypes).map(([key,label])=>`<option value="${key}">${esc(label)}</option>`).join('')}</select></label><label>โทษสถานใด?<select class="sb-input" name="severity"><option>สถานเบา</option><option>สถานหนัก</option><option>สถานร้ายแรง</option></select></label><label>วันที่ออกเอกสาร<input class="sb-input" name="date" type="date" value="${bangkokDate()}" required></label><label>รายละเอียดเหตุการณ์<textarea class="sb-input" name="details" maxlength="12000" required></textarea></label><label>ข้อบังคับหรือระเบียบที่เกี่ยวข้อง<textarea class="sb-input" name="regulation" maxlength="1000"></textarea></label><label>หากมีการกระทำผิดซ้ำ<textarea class="sb-input" name="consequence" maxlength="1000">${esc(WorkTimeHR.consequence('verbal'))}</textarea></label>${[['issuer','ผู้ออกใบเตือน'],['supervisor','ผู้บังคับบัญชา'],['generalManager','ผู้จัดการทั่วไป']].map(([key,label])=>`<label>${label}<input class="sb-input" name="${key}" maxlength="120"></label>`).join('')}<button class="sb-button" type="submit">บันทึกประวัติ</button></form></section><section class="sb-card sb-wide"><h2>ประวัติหนังสือเตือน</h2><div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>วันที่</th><th>พนักงาน</th><th>ประเภท</th><th>เอกสาร</th></tr></thead><tbody>${disciplineRows.map(r=>`<tr><td>${dateText(r.incident_date)}</td><td>${esc(employees.find(p=>p.id===r.employee_id)?.full_name||'—')}</td><td>${esc(WorkTimeHR.typeLabel(r.form_data?.selection||r.record_type))}</td><td><button class="sb-button secondary" data-discipline-print="${esc(r.id)}">พิมพ์</button> <button class="sb-button secondary" data-discipline-pdf="${esc(r.id)}">ดาวน์โหลด PDF</button></td></tr>`).join('')||'<tr><td colspan="4">ยังไม่มีประวัติ</td></tr>'}</tbody></table></div></section>`;
+    const form=view.querySelector('#sbDisciplineForm');
+    form.elements.selection.addEventListener('change',()=>{form.elements.consequence.value=WorkTimeHR.consequence(form.elements.selection.value);});
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();if(loading)return;
+      const data=Object.fromEntries(new FormData(form)),selection=data.selection;
+      const recordType=selection==='verbal'?'verbal':selection==='written1'||selection==='written2'?'written':selection==='written3'?'final_written':selection==='suspension'?'suspension':'other';
+      setLoading(true);try{
+        const {error}=await client.from('disciplinary_records').insert({company_id:profile.company_id,employee_id:data.employee,incident_date:data.date,record_type:recordType,subject:WorkTimeHR.typeLabel(selection),details:data.details.trim(),action_taken:data.consequence.trim(),form_data:{selection,severity:data.severity,regulation:data.regulation,issuer:data.issuer,supervisor:data.supervisor,generalManager:data.generalManager},status:'issued',created_by:session.id,updated_by:session.id});
+        if(error)throw error;await reloadData();renderView();showMessage('#sbGlobalMessage','บันทึกประวัติแล้ว','success');
+      }catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}finally{setLoading(false);}
+    });
+    view.querySelectorAll('[data-discipline-pdf],[data-discipline-print]').forEach(button=>button.addEventListener('click',()=>{
+      const row=disciplineRows.find(r=>r.id===(button.dataset.disciplinePdf||button.dataset.disciplinePrint)),person=employees.find(p=>p.id===row?.employee_id)||{};
+      if(row){const who={name:person.full_name,code:person.employee_code,position:person.position,department:person.department_name};if(button.dataset.disciplinePdf)WorkTimeHR.downloadPdf('หนังสือเตือนและการลงโทษ',WorkTimeHR.disciplineRows(who,row),'หนังสือเตือน_'+(who.code||row.id));else WorkTimeHR.printHtml('หนังสือเตือนและการลงโทษ',WorkTimeHR.disciplineDocument(who,row),()=>showMessage('#sbGlobalMessage','กรุณาอนุญาตหน้าต่างพิมพ์','error'),WorkTimeHR.disciplineRows(who,row));}
+    }));
+  }
   function renderLeaveView(view) {
     const hr=roleIsHr(profile);
-    view.innerHTML=`<div class="sb-grid"><section class="sb-card"><h2>${hr?'คำขอลาที่ต้องพิจารณา':'ส่งคำขอลา'}</h2>${hr?'<p class="sb-subtle">อนุมัติหรือไม่อนุมัติคำขอจากข้อมูลในฐานข้อมูล</p>':`<form class="sb-form" id="sbLeaveForm"><label for="sbLeaveType">ประเภทการลา</label><select class="sb-input" id="sbLeaveType" required><option value="ลาป่วย">ลาป่วย</option><option value="ลากิจ">ลากิจ</option><option value="ลาพักร้อน">ลาพักร้อน</option><option value="ลาอื่น ๆ">ลาอื่น ๆ</option></select><div class="sb-form-grid"><div><label for="sbLeaveStart">วันเริ่ม</label><input class="sb-input" id="sbLeaveStart" type="date" min="${todayISO()}" required></div><div><label for="sbLeaveEnd">วันสิ้นสุด</label><input class="sb-input" id="sbLeaveEnd" type="date" min="${todayISO()}" required></div></div><label for="sbLeaveReason">เหตุผล</label><textarea class="sb-input" id="sbLeaveReason" rows="3" maxlength="1000" required></textarea><div id="sbLeaveMessage" class="sb-status" hidden></div><button class="sb-button" type="submit">ส่งคำขอลา</button></form>`}</section><section class="sb-card"><h2>${hr?'สรุปสถานะ':'สถานะคำขอของฉัน'}</h2>${renderLeaveTable(leaves,employees,hr)}</section>${hr?`<section class="sb-card sb-wide"><h2>รายการทั้งหมด</h2>${renderLeaveTable(leaves,employees,true)}</section>`:''}</div>`;
+    view.innerHTML=`<div class="sb-grid"><section class="sb-card"><h2>${hr?'คำขอลาที่ต้องพิจารณา':'ส่งคำขอลา'}</h2>${hr?'<p class="sb-subtle">อนุมัติหรือไม่อนุมัติคำขอจากข้อมูลในฐานข้อมูล</p>':`<form class="sb-form" id="sbLeaveForm"><label for="sbLeaveType">ประเภทการลา</label><select class="sb-input" id="sbLeaveType" required>${WorkTimeHR.leaveTypes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select><div class="sb-form-grid"><div><label for="sbLeaveStart">วันเริ่ม</label><input class="sb-input" id="sbLeaveStart" type="date" min="${todayISO()}" required></div><div><label for="sbLeaveEnd">วันสิ้นสุด</label><input class="sb-input" id="sbLeaveEnd" type="date" min="${todayISO()}" required></div></div><label for="sbLeaveDuration">ช่วงการลา</label><select class="sb-input" id="sbLeaveDuration"><option value="full">เต็มวัน / หลายวัน</option><option value="morning">ครึ่งวันช่วงเช้า</option><option value="afternoon">ครึ่งวันช่วงบ่าย</option></select><label for="sbLeaveReason">เหตุผล</label><textarea class="sb-input" id="sbLeaveReason" rows="3" maxlength="1000" required></textarea><div id="sbLeaveMessage" class="sb-status" hidden></div><button class="sb-button" type="submit">ส่งคำขอลา</button></form>`}</section><section class="sb-card"><h2>${hr?'สรุปสถานะ':'สถานะคำขอของฉัน'}</h2>${renderLeaveTable(leaves,employees,hr)}</section>${hr?`<section class="sb-card sb-wide"><h2>รายการทั้งหมด</h2>${renderLeaveTable(leaves,employees,true)}</section>`:''}</div>`;
+    renderEntitlementPanel(view,hr);
     view.querySelector('#sbLeaveForm')?.addEventListener('submit',submitLeave);
     bindLeaveDecisions(view);
   }
@@ -246,8 +391,8 @@
     if(['outside_work','time_certification'].includes(type))return [['date','วันที่ทำงาน','date'],['workLocation','สถานที่ทำงาน','text'],['workStartTime','เวลาเริ่มงาน','time'],['workEndTime','เวลาเลิกงาน','time'],['workAssignment','งานหรือภารกิจ','text']];
     if(type.startsWith('expense_'))return [['date','วันที่','date'],['amount','จำนวนเงิน (บาท)','number'],['expenseDescription','รายละเอียดค่าใช้จ่าย','text']];
     if(type==='time_adjust')return [['date','วันที่ต้องการแก้ไข','date'],['requestedCheckIn','เวลาเข้าใหม่ (ถ้ามี)','time'],['requestedCheckOut','เวลาออกใหม่ (ถ้ามี)','time']];
-    if(type==='shift_change')return [['effectiveMonth','เดือนที่เริ่มมีผล','month'],['requestedShift','กะที่ต้องการ','text']];
-    if(type==='offday_change')return [['effectiveMonth','เดือนที่เริ่มมีผล','month'],['offDayOne','วันหยุดวันที่ 1 (เช่น จันทร์)','text'],['offDayTwo','วันหยุดวันที่ 2 (เช่น อังคาร)','text']];
+    if(type==='shift_change')return [];
+    if(type==='offday_change')return [['offDate','วันหยุดเดิม','date'],['workDate','วันที่ต้องการหยุดแทน','date']];
     if(type==='document')return [['documentType','ประเภทเอกสาร','select'],['documentCopies','จำนวนชุด','number'],['neededBy','ต้องการภายในวันที่','date']];
     if(type==='special_earning')return [['date','วันที่','date'],['earningType','ประเภทรายได้','text'],['earningBase','ฐานคำนวณ (บาท)','number'],['earningRate','อัตรา (%)','number']];
     return [];
@@ -277,7 +422,13 @@
   }
 
   function renderApprovalFields(container,type) {
-    container.innerHTML=approvalFieldSpec(type).map(([name,label,inputType])=>inputType==='select'?`<div><label for="sbApproval_${name}">${esc(label)}</label><select class="sb-input" id="sbApproval_${name}" name="${name}" required><option value="">เลือกประเภทเอกสาร</option>${documentTypes.map(item=>`<option value="${esc(item)}">${esc(item)}</option>`).join('')}</select></div>`:`<div><label for="sbApproval_${name}">${esc(label)}</label><input class="sb-input" id="sbApproval_${name}" name="${name}" type="${inputType}" ${inputType==='number'?(name==='documentCopies'?'min="1" max="20" step="1" value="1" required':'min="0" step="0.01"'):name==='neededBy'?`min="${addBusinessDays(bangkokDate(),3)}" required`:''}></div>`).join('')+(type==='document'?'<p class="sb-subtle sb-document-notice">การขอเอกสารต่างๆ ต้องแจ้งล่วงหน้า 3 วันทาการ</p>':'');
+    if(type==='shift_change'){
+      const month=bangkokDate().slice(0,7),current=connectedShift(employee?.id,month+'-01');
+      container.innerHTML=`<div><label>เดือนที่เริ่มมีผล<input class="sb-input" name="effectiveMonth" type="month" min="${month}" value="${month}" required></label></div><div><label>กะเดิม<input class="sb-input" data-current-shift readonly value="${esc(current?current.name+' · '+String(current.work_start).slice(0,5)+'–'+String(current.work_end).slice(0,5):'ยังไม่กำหนดกะ')}"></label></div><div><label>กะที่ต้องการ<select class="sb-input" name="requestedShift" required><option value="">เลือกกะ</option>${shifts.filter(x=>x.active).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(String(x.work_start).slice(0,5))}–${esc(String(x.work_end).slice(0,5))}</option>`).join('')}</select></label></div>`;
+      container.querySelector('[name="effectiveMonth"]').addEventListener('change',event=>{const shift=connectedShift(employee?.id,event.target.value+'-01');container.querySelector('[data-current-shift]').value=shift?shift.name+' · '+String(shift.work_start).slice(0,5)+'–'+String(shift.work_end).slice(0,5):'ยังไม่กำหนดกะ';});
+      return;
+    }
+    container.innerHTML=approvalFieldSpec(type).map(([name,label,inputType])=>inputType==='select'?`<div><label for="sbApproval_${name}">${esc(label)}</label><select class="sb-input" id="sbApproval_${name}" name="${name}" required><option value="">เลือกประเภทเอกสาร</option>${documentTypes.map(item=>`<option value="${esc(item)}">${esc(item)}</option>`).join('')}</select></div>`: `<div><label for="sbApproval_${name}">${esc(label)}</label><input class="sb-input" id="sbApproval_${name}" name="${name}" type="${inputType}" ${inputType==='number'?(name==='documentCopies'?'min="1" max="20" step="1" value="1" required':'min="0" step="0.01"'):name==='neededBy'?`min="${addBusinessDays(bangkokDate(),3)}" required`:'required'}></div>`).join('')+(type==='document'?'<p class="sb-subtle sb-document-notice">การขอเอกสารต่างๆ ต้องแจ้งล่วงหน้า 3 วันทำการ</p>':'');
   }
 
   function renderApprovalTable(rows,canReview) {
@@ -285,12 +436,12 @@
       const links=(files||[]).map(file=>['application/pdf','image/png','image/jpeg','image/webp'].includes(file.type)&&String(file.data||'').startsWith(`data:${file.type};base64,`)?`<a href="${esc(file.data)}" target="_blank" rel="noopener">เปิด ${esc(file.name||'ไฟล์แนบ')} ↗</a>`:'').filter(Boolean);
       return links.length?`<small class="sb-subtle"><br>${esc(label)}: ${links.join(' · ')}</small>`:'';
     };
-    return `<div class="sb-table-wrap"><table class="sb-table"><thead><tr>${canReview?'<th>พนักงาน</th><th>แผนก</th>':''}<th>ประเภท</th><th>รายละเอียดและเอกสาร</th><th>สถานะ</th><th>ส่งเมื่อ</th>${canReview?'<th>พิจารณา</th>':''}</tr></thead><tbody>${rows.map(row=>{
-      const fields=row.fields||{},summary=Object.entries(fields).filter(([key,value])=>key!=='hrManagerSignature'&&value!==''&&value!=null).map(([key,value])=>`${approvalFieldLabels[key]||key}: ${value}`).join(' · '),employeeFiles=row.attachments||[],resultFiles=row.result_attachments||[],isDocument=row.request_type==='document';
+    return `<div class="sb-table-wrap"><table class="sb-table"><thead><tr>${canReview?'<th>พนักงาน</th><th>แผนก</th>':''}<th>ประเภท</th><th>รายละเอียดและเอกสาร</th><th>สถานะ</th><th>ส่งเมื่อ</th>${canReview?'<th>พิจารณา</th>':''}<th>เอกสาร</th></tr></thead><tbody>${rows.map(row=>{
+      const fields=row.fields||{},person=employees.find(p=>p.id===row.employee_id),summary=Object.entries(fields).filter(([key,value])=>key!=='hrManagerSignature'&&value!==''&&value!=null).map(([key,value])=>{const shift=key==='requestedShift'?shifts.find(s=>s.id===value):null;return `${approvalFieldLabels[key]||key}: ${shift?shift.name+' · '+String(shift.work_start).slice(0,5)+'–'+String(shift.work_end).slice(0,5):value}`;}).join(' · '),employeeFiles=row.attachments||[],resultFiles=row.result_attachments||[],isDocument=row.request_type==='document';
       const resultUpload=canReview&&isDocument&&row.status==='approved'?`<div class="sb-result-upload"><input class="sb-input" type="file" data-approval-result-files="${esc(row.id)}" accept=".pdf,image/png,image/jpeg,image/webp" multiple><small>แนบเอกสาร HR ตอบกลับ (สูงสุด 4 ไฟล์รวม, 2 MB)</small></div>`:'';
       const decisions=row.status==='pending'?`${isDocument?`<label class="sb-document-signature">ลงชื่อผู้จัดการแผนกทรัพยากรบุคคล<input class="sb-input" data-approval-signature="${esc(row.id)}" maxlength="120" required placeholder="พิมพ์ชื่อเพื่อยืนยัน"></label>`:''}<button class="sb-button" data-approval-approve="${esc(row.id)}">อนุมัติ</button> <button class="sb-button danger" data-approval-reject="${esc(row.id)}">ไม่อนุมัติ</button>`:canReview&&isDocument&&row.status==='approved'?`<button class="sb-button secondary" data-document-pdf="${esc(row.id)}">ส่งออก PDF สำหรับประทับตรา</button>`:'—';
       const signature=row.fields?.hrManagerSignature?`<small class="sb-subtle"><br>ลงชื่อผู้จัดการ HR: ${esc(row.fields.hrManagerSignature)}</small>`:'';
-      return `<tr><td>${esc(approvalLabels[row.request_type]||row.request_type)}</td><td>${esc(summary||row.details||'—')}${signature}${row.details?`<small class="sb-subtle"><br>รายละเอียด/เหตุผล: ${esc(row.details)}</small>`:''}${fileLinks(employeeFiles,'ไฟล์จากพนักงาน')}${fileLinks(resultFiles,'เอกสารจาก HR')}${resultUpload}</td><td><span class="sb-pill ${esc(row.status)}">${esc(statusTh(row.status))}</span>${row.review_reason?`<div class="sb-rejection-reason"><b>เหตุผลที่ไม่อนุมัติ</b><p>${esc(row.review_reason)}</p></div>`:''}</td><td>${dateText(String(row.created_at||'').slice(0,10))}</td>${canReview?`<td>${decisions}</td>`:''}</tr>`;
+      return `<tr>${canReview?`<td>${esc(person?.full_name||"—")}</td><td>${esc(person?.department_name||"—")}</td>`:""}<td>${esc(approvalLabels[row.request_type]||row.request_type)}</td><td>${esc(summary||row.details||'—')}${signature}${row.details?`<small class="sb-subtle"><br>รายละเอียด/เหตุผล: ${esc(row.details)}</small>`:''}${fileLinks(employeeFiles,'ไฟล์จากพนักงาน')}${fileLinks(resultFiles,'เอกสารจาก HR')}${resultUpload}</td><td><span class="sb-pill ${esc(row.status)}">${esc(statusTh(row.status))}</span>${row.review_reason?`<div class="sb-rejection-reason"><b>เหตุผลที่ไม่อนุมัติ</b><p>${esc(row.review_reason)}</p></div>`:''}</td><td>${dateText(String(row.created_at||'').slice(0,10))}</td>${canReview?`<td>${decisions}</td>`:''}<td><button class="sb-button secondary" data-request-print="${esc(row.id)}">พิมพ์</button> <button class="sb-button secondary" data-request-pdf="${esc(row.id)}">ดาวน์โหลด PDF</button></td></tr>`;
     }).join('')||`<tr><td colspan="${canReview?5:4}" class="sb-empty">ยังไม่มีคำขอ</td></tr>`}</tbody></table></div>`;
   }
 
@@ -315,7 +466,7 @@
     if(['ot','ot_workday','ot_holiday','holiday_work'].includes(type)){if(!fields.date||!fields.startTime||!fields.endTime||fields.startTime===fields.endTime){showMessage('#sbApprovalMessage','กรุณาระบุวันที่ เวลาเริ่ม และเวลาสิ้นสุดให้ครบ','error');return;}const [sh,sm]=fields.startTime.split(':').map(Number),[eh,em]=fields.endTime.split(':').map(Number);let minutes=eh*60+em-(sh*60+sm);if(minutes<0)minutes+=1440;if(minutes<=0||minutes>18*60){showMessage('#sbApprovalMessage','ตรวจสอบช่วงเวลา OT (สูงสุด 18 ชั่วโมงต่อคำขอ)','error');return;}}
     if(['outside_work','time_certification'].includes(type)&&(!fields.date||!fields.workLocation||!fields.workStartTime||!fields.workEndTime||!fields.workAssignment||fields.workEndTime<=fields.workStartTime)){showMessage('#sbApprovalMessage','กรุณาระบุวันที่ สถานที่ เวลาเริ่ม–เลิก และภารกิจให้ครบ โดยเวลาเลิกต้องอยู่หลังเวลาเริ่ม','error');return;}
     if(type==='time_adjust'&&!fields.requestedCheckIn&&!fields.requestedCheckOut){showMessage('#sbApprovalMessage','ระบุเวลาเข้าใหม่หรือเวลาออกใหม่อย่างน้อยหนึ่งรายการ','error');return;}
-    if(type==='offday_change'&&fields.offDayOne===fields.offDayTwo){showMessage('#sbApprovalMessage','วันหยุดสองวันต้องไม่ซ้ำกัน','error');return;}
+    if(type==='offday_change'){const problem=WorkTimeHR.swapProblem(scheduleRequests,employee.id,fields.offDate,fields.workDate,date=>connectedWeeklyOff(employee.id,date));if(problem){showMessage('#sbApprovalMessage',problem,'error');return;}fields.effectiveMonth=fields.offDate.slice(0,7);}
     if(type==='special_earning')fields.calculatedAmount=(Number(fields.earningBase)||0)*(Number(fields.earningRate)||0)/100;
     setLoading(true);
     try {
@@ -329,11 +480,13 @@
   }
 
   function bindApprovalDecisions(container) {
+    container.querySelectorAll('[data-request-pdf],[data-request-print]').forEach(button=>button.addEventListener('click',()=>{const row=approvalRequests.find(r=>r.id===(button.dataset.requestPdf||button.dataset.requestPrint));if(row)printConnectedRequest(row,false,!!button.dataset.requestPdf);}));
     container.querySelectorAll('[data-document-pdf]').forEach(button=>button.addEventListener('click',()=>{const row=approvalRequests.find(item=>item.id===button.dataset.documentPdf);if(row?.request_type==='document'&&row.status==='approved')printApprovedDocumentPdf(row);}));
     container.querySelectorAll('[data-approval-approve],[data-approval-reject]').forEach(button=>button.addEventListener('click',async()=>{
       if(!roleIsHr(profile)||loading)return;
       const approved=button.hasAttribute('data-approval-approve'),id=button.dataset.approvalApprove||button.dataset.approvalReject;
       const request=approvalRequests.find(item=>item.id===id),signature=approved&&request?.request_type==='document'?button.closest('tr')?.querySelector('[data-approval-signature]')?.value?.trim():'';
+      if(approved&&request?.request_type==='shift_change'&&(!/^\d{4}-(0[1-9]|1[0-2])$/.test(request.fields?.effectiveMonth||'')||!shifts.some(x=>x.id===request.fields?.requestedShift&&x.active))){showMessage('#sbGlobalMessage','คำขอเดิมระบุกะไม่ครบ กรุณาให้พนักงานยื่นใหม่','error');return;}if(approved&&request?.request_type==='offday_change'&&(!request.fields?.offDate||!request.fields?.workDate)){showMessage('#sbGlobalMessage','คำขอเดิมไม่มีวันที่สลับ กรุณาให้พนักงานยื่นใหม่','error');return;}if(approved&&request?.request_type==='offday_change'){const f=request.fields||{},problem=WorkTimeHR.swapProblem(scheduleRequests.filter(x=>x.id!==id),request.employee_id,f.offDate,f.workDate,date=>connectedWeeklyOff(request.employee_id,date));if(problem){showMessage('#sbGlobalMessage',problem,'error');return;}}
       if(approved&&request?.request_type==='document'&&!signature){showMessage('#sbGlobalMessage','กรุณาลงชื่อผู้จัดการแผนกทรัพยากรบุคคลก่อนอนุมัติ','error');return;}
       let review_reason=null;
       if(!approved){review_reason=window.prompt('ระบุเหตุผลที่ไม่อนุมัติ');if(review_reason===null)return;if(!review_reason.trim()){showMessage('#sbGlobalMessage','กรุณาระบุเหตุผล','error');return;}}
@@ -440,28 +593,92 @@
     }
     while(cells.length%7)cells.push('<div class="sb-calendar-cell is-empty" aria-hidden="true"></div>');
     view.innerHTML=`<section class="sb-card"><div class="sb-calendar-heading"><div><h2>${hr?'ตารางวันลาของบริษัท':'ตารางวันลาของแผนก'}</h2><p class="sb-subtle">${selected} · ${hr?'แสดงคำขอลาของบริษัท':'แสดงเฉพาะชื่อ ประเภท และสถานะของแผนก โดยไม่เปิดเผยเหตุผลส่วนตัว'} · ข้อมูลจาก Supabase</p></div><label for="sbCalendarMonth">เลือกเดือน<input class="sb-input" id="sbCalendarMonth" type="month" value="${esc(selected)}"></label>${hr?'<button type="button" class="sb-button secondary" id="sbCalendarExportPdf">ส่งออก PDF</button>':''}</div><div class="sb-calendar-scroll"><div class="sb-calendar-grid"><div class="sb-calendar-weekday">อา.</div><div class="sb-calendar-weekday">จ.</div><div class="sb-calendar-weekday">อ.</div><div class="sb-calendar-weekday">พ.</div><div class="sb-calendar-weekday">พฤ.</div><div class="sb-calendar-weekday">ศ.</div><div class="sb-calendar-weekday">ส.</div>${cells.join('')}</div></div><p class="sb-footer-note">สีเหลือง: รออนุมัติ · สีเขียว: อนุมัติ · สีแดง: ไม่อนุมัติ</p></section><section class="sb-card"><h2>รายการวันลาในเดือนนี้</h2>${hr?renderLeaveTable(monthRows,employees,true):`<div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>พนักงาน</th><th>ประเภท</th><th>ช่วงวัน</th><th>สถานะ</th></tr></thead><tbody>${monthRows.map(row=>`<tr><td>${esc(row.employee_name)}</td><td>${esc(row.leave_type)}</td><td>${dateText(row.start_date)} – ${dateText(row.end_date)}</td><td><span class="sb-pill ${esc(row.status)}">${esc(statusTh(row.status))}</span></td></tr>`).join('')||'<tr><td colspan="4" class="sb-empty">ยังไม่มีรายการวันลาในเดือนนี้</td></tr>'}</tbody></table></div>`}</section>`;
-    view.querySelector('#sbCalendarMonth').addEventListener('change',()=>renderCalendarView(view));view.querySelector('#sbCalendarExportPdf')?.addEventListener('click',()=>window.print());bindLeaveDecisions(view);
+    const legacy=document.createElement('details');legacy.className='wt-legacy-leaves';
+    const summary=document.createElement('summary');summary.textContent='คำขอลาและการพิจารณา';
+    legacy.append(summary,...view.childNodes);view.append(legacy);
+    renderConnectedRoster(view,selected);
+    view.querySelector('#sbCalendarMonth').addEventListener('change',()=>renderCalendarView(view));
+    view.querySelector('#sbCalendarExportPdf')?.addEventListener('click',()=>{
+      const rows=monthRows.map(r=>[r.employee_name||employees.find(p=>p.id===r.employee_id)?.full_name||'พนักงาน',r.leave_type+' · '+r.start_date+' – '+r.end_date+' · '+statusTh(r.status)]);
+      WorkTimeHR.downloadPdf('รายการวันลา · '+selected,rows,'รายการวันลา_'+selected,true);
+    });
+    bindLeaveDecisions(view);
+  }
+
+  function connectedPayrollItems() {
+    return compensation.flatMap(row=>(row.payroll_adjustments||[]).map(item=>({...item,employeeId:row.employee_id})));
+  }
+
+  async function saveConnectedPayrollItems(next,employeeIds,view) {
+    if(!roleIsHr(profile))throw Error('เฉพาะ HR ที่จัดการรายการได้');
+    if(!compensation.some(row=>Object.hasOwn(row,'payroll_adjustments')))throw Error('กรุณาติดตั้ง migration 202611260001_payroll_adjustment_items.sql ก่อนบันทึก');
+    let completed=0;
+    setLoading(true);
+    try {
+      for(const employeeId of employeeIds){
+        const current=compensation.find(row=>row.employee_id===employeeId);
+        if(!current)throw Error('กรุณาบันทึกข้อมูลเงินเดือนพนักงานก่อน');
+        const items=next.filter(item=>item.employeeId===employeeId),updated=new Date().toISOString();
+        let query=client.from('employee_compensation').update({payroll_adjustments:items,updated_at:updated}).eq('employee_id',employeeId);
+        if(current.updated_at)query=query.eq('updated_at',current.updated_at);
+        const {data,error}=await query.select('employee_id,updated_at,payroll_adjustments').maybeSingle();
+        if(error)throw error;
+        if(!data)throw Error('ข้อมูลเงินเดือนเปลี่ยนแปลงแล้ว กรุณาโหลดข้อมูลใหม่');
+        compensation=compensation.map(row=>row.employee_id===employeeId?{...row,...data}:row);
+        completed++;
+      }
+    } catch(error) {
+      const message=(completed?'บันทึกแล้ว '+completed+' คน กรุณาตรวจสอบก่อนนำเข้าซ้ำ · ':'')+(error.message||'บันทึกไม่สำเร็จ');
+      try{await reloadData();renderPayrollView(view);}catch{}
+      showMessage('#sbGlobalMessage',message,'error');
+      throw Error(message);
+    } finally {setLoading(false);}
+  }
+
+  function payrollSlipDetails(row) {
+    const adjustments=row.adjustments||[],special=row.special_earnings||[];
+    const totals=WorkTimePayroll.totals(row.base_salary,special,adjustments);
+    return '<details><summary>รายละเอียดสลิป</summary><div>เงินเดือนพื้นฐาน '+currency(row.base_salary)+'</div>'+
+      special.map(item=>'<div>'+esc(item.type||'เงินได้พิเศษ')+' · '+currency(item.amount)+'</div>').join('')+
+      adjustments.map(item=>'<div>'+esc(item.label)+' · '+(item.category==='deduction'?'− ':'')+currency(item.amount)+'</div>').join('')+
+      '<div>รวมเงินหัก '+currency(totals.deductions)+'</div><div>ยอดสุทธิ '+currency(Number(row.gross_income)-totals.deductions)+'</div></details>';
   }
 
   function renderPayrollView(view) {
     if(!payrollAvailable){view.innerHTML='<section class="sb-card"><h2>สลิปเงินเดือน</h2><div class="sb-status error">ตารางเงินเดือนยังไม่พร้อม กรุณา apply migration 202611140002_worktime_modules.sql</div></section>';return;}
     const hr=roleIsHr(profile),names=new Map(employees.map(person=>[person.id,person]));
-    view.innerHTML=`<div class="sb-grid">${hr?`<section class="sb-card"><h2>ออกสลิปเงินเดือน</h2><form id="sbPayrollForm"><label for="sbPayrollEmployee">พนักงาน</label><select class="sb-input" id="sbPayrollEmployee" required>${employees.filter(person=>person.status==='active').map(person=>`<option value="${esc(person.id)}">${esc(person.employee_code)} · ${esc(person.full_name)}</option>`).join('')}</select><label for="sbPayrollPeriod">รอบเดือน</label><input class="sb-input" id="sbPayrollPeriod" type="month" value="${bangkokDate().slice(0,7)}" required><div id="sbPayrollPreview" class="sb-status"></div><button class="sb-button" type="submit">ออกและบันทึกสลิป</button></form></section>`:''}<section class="sb-card ${hr?'sb-wide':''}"><div class="sb-card-heading"><h2>${hr?'สลิปที่ออกแล้ว':'สลิปของฉัน'}</h2><div class="sb-action-row"><button class="sb-button secondary" type="button" id="sbPayrollExport">ส่งออก CSV</button><button class="sb-button secondary" type="button" id="sbPayrollPrint">พิมพ์</button></div></div><div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>รอบเดือน</th><th>พนักงาน</th><th>เงินเดือนพื้นฐาน</th><th>รายได้พิเศษ</th><th>รวม</th><th>ออกเมื่อ</th></tr></thead><tbody>${payrollRecords.map(row=>`<tr><td>${esc(String(row.pay_period).slice(0,7))} · ฉบับ ${row.version}</td><td>${esc(names.get(row.employee_id)?.full_name||'ฉัน')}</td><td>${currency(row.base_salary)}</td><td>${currency((row.special_earnings||[]).reduce((sum,item)=>sum+Number(item.amount||0),0))}</td><td><b>${currency(row.gross_income)}</b></td><td>${dateText(String(row.created_at).slice(0,10))}</td></tr>`).join('')||'<tr><td colspan="6" class="sb-empty">ยังไม่มีสลิป</td></tr>'}</tbody></table></div></section></div>`;
-    view.querySelector('#sbPayrollExport')?.addEventListener('click',()=>exportPayrollCsv(payrollRecords,names));view.querySelector('#sbPayrollPrint')?.addEventListener('click',()=>window.print());
-    if(hr){const form=view.querySelector('#sbPayrollForm');const refresh=()=>renderPayrollPreview(view);form.querySelector('#sbPayrollEmployee').addEventListener('change',refresh);form.querySelector('#sbPayrollPeriod').addEventListener('change',refresh);form.addEventListener('submit',issuePayrollRecord);refresh();}
+    view.innerHTML=`<div class="sb-grid">${hr?`<section class="sb-card"><h2>ออกสลิปเงินเดือน</h2><form id="sbPayrollForm"><label for="sbPayrollEmployee">พนักงาน</label><select class="sb-input" id="sbPayrollEmployee" required>${employees.filter(person=>person.status==='active').map(person=>`<option value="${esc(person.id)}">${esc(person.employee_code)} · ${esc(person.full_name)}</option>`).join('')}</select><label for="sbPayrollPeriod">รอบเดือน</label><input class="sb-input" id="sbPayrollPeriod" type="month" value="${bangkokDate().slice(0,7)}" required><div id="sbPayrollPreview" class="sb-status"></div><button class="sb-button" type="submit">ออกและบันทึกสลิป</button></form></section><section class="sb-card sb-wide" id="sbPayrollAdjustments"></section>`:''
+    }<section class="sb-card ${hr?'sb-wide':''}"><div class="sb-card-heading"><h2>${hr?'สลิปที่ออกแล้ว':'สลิปของฉัน'}</h2><div class="sb-action-row"><button class="sb-button secondary" type="button" id="sbPayrollExport">ส่งออก CSV</button><button class="sb-button secondary" type="button" id="sbPayrollPrint">พิมพ์</button></div></div><div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>รอบเดือน</th><th>พนักงาน</th><th>รายได้ก่อนหัก</th><th>ยอดสุทธิ</th><th>ออกเมื่อ</th></tr></thead><tbody>${payrollRecords.map(row=>{const deductions=WorkTimePayroll.totals(0,[],row.adjustments||[]).deductions;return `<tr><td>${esc(String(row.pay_period).slice(0,7))} · ฉบับ ${row.version}</td><td>${esc(names.get(row.employee_id)?.full_name||'ฉัน')}</td><td>${currency(row.gross_income)}</td><td><b>${currency(Number(row.gross_income)-deductions)}</b>${payrollSlipDetails(row)}</td><td>${dateText(String(row.created_at).slice(0,10))}</td></tr>`;}).join('')||'<tr><td colspan="5" class="sb-empty">ยังไม่มีสลิป</td></tr>'}</tbody></table></div></section></div>`;
+    view.querySelector('#sbPayrollExport')?.addEventListener('click',()=>exportPayrollCsv(payrollRecords,names));
+    view.querySelector('#sbPayrollPrint')?.addEventListener('click',()=>window.print());
+    if(hr){
+      const form=view.querySelector('#sbPayrollForm'),refresh=()=>renderPayrollPreview(view);
+      form.querySelector('#sbPayrollEmployee').addEventListener('change',refresh);
+      form.querySelector('#sbPayrollPeriod').addEventListener('change',refresh);
+      form.addEventListener('submit',issuePayrollRecord);
+      WorkTimePayroll.mountPanel(view.querySelector('#sbPayrollAdjustments'),{
+        people:employees.filter(p=>p.status==='active').map(p=>({id:p.id,code:p.employee_code,name:p.full_name,department:p.department_name})),
+        items:connectedPayrollItems(),month:bangkokDate().slice(0,7),
+        persist:(next,ids)=>saveConnectedPayrollItems(next,ids,view),onChange:refresh
+      });
+      refresh();
+    }
   }
 
   function exportPayrollCsv(rows,names) {
-    const csv=[['รอบเดือน','ฉบับ','รหัสพนักงาน','ชื่อพนักงาน','เงินเดือนพื้นฐาน','รายได้พิเศษ','รวมรายได้','วันที่ออก'],...rows.map(row=>[String(row.pay_period).slice(0,7),row.version,employees.find(person=>person.id===row.employee_id)?.employee_code||'',names.get(row.employee_id)?.full_name||'ฉัน',row.base_salary,(row.special_earnings||[]).reduce((sum,item)=>sum+Number(item.amount||0),0),row.gross_income,String(row.created_at).slice(0,10)])].map(line=>line.map(value=>`"${String(value??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
-    const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=`worktime-payroll-${bangkokDate()}.csv`;link.click();URL.revokeObjectURL(url);
+    const csv=[['รอบเดือน','ฉบับ','รหัสพนักงาน','ชื่อพนักงาน','เงินเดือนพื้นฐาน','รายได้พิเศษ','รายได้ก่อนหัก','รวมเงินหัก','ยอดสุทธิ','วันที่ออก'],...rows.map(row=>{
+      const deductions=WorkTimePayroll.totals(0,[],row.adjustments||[]).deductions;
+      return [String(row.pay_period).slice(0,7),row.version,employees.find(person=>person.id===row.employee_id)?.employee_code||'',names.get(row.employee_id)?.full_name||'ฉัน',row.base_salary,(row.special_earnings||[]).reduce((sum,item)=>sum+Number(item.amount||0),0),row.gross_income,deductions,Number(row.gross_income)-deductions,String(row.created_at).slice(0,10)];
+    })].map(line=>line.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='worktime-payroll-'+bangkokDate()+'.csv';link.click();URL.revokeObjectURL(url);
   }
 
-  function currency(value) { return new Intl.NumberFormat('th-TH',{style:'currency',currency:'THB',maximumFractionDigits:2}).format(Number(value)||0); }
-
   function payrollBreakdown(employeeId,period) {
-    const base=Number(compensation.find(row=>row.employee_id===employeeId)?.monthly_salary);
+    const salary=compensation.find(row=>row.employee_id===employeeId)?.monthly_salary;
+    const base=salary==null?null:Number(salary);
     const special=approvalRequests.filter(row=>row.employee_id===employeeId&&row.request_type==='special_earning'&&row.status==='approved'&&String(row.fields?.date||'').slice(0,7)===period).map(row=>({request_id:row.id,type:row.fields?.earningType||'เงินได้พิเศษ',date:row.fields?.date||'',amount:Number(row.fields?.calculatedAmount)||Number(row.fields?.earningBase)*Number(row.fields?.earningRate)/100}));
-    return {base:Number.isFinite(base)?base:null,special,gross:base+special.reduce((sum,item)=>sum+item.amount,0)};
+    const adjustments=connectedPayrollItems().filter(item=>item.employeeId===employeeId&&WorkTimePayroll.applies(item,period));
+    return {base,special,adjustments,...WorkTimePayroll.totals(base,special,adjustments)};
   }
 
   function renderPayrollPreview(view) {
@@ -469,7 +686,7 @@
     if(!preview)return;
     if(!employeeId||!period){preview.textContent='เลือกพนักงานและรอบเดือน';return;}
     const sums=payrollBreakdown(employeeId,period);
-    preview.textContent=sums.base===null?'ยังไม่มีเงินเดือนพื้นฐานในข้อมูล HR':`เงินเดือนพื้นฐาน ${currency(sums.base)} · รายได้พิเศษ ${currency(sums.special.reduce((sum,item)=>sum+item.amount,0))} · รวม ${currency(sums.gross)}`;
+    preview.textContent=sums.base===null?'ยังไม่มีเงินเดือนพื้นฐานในข้อมูล HR':'เงินเดือนพื้นฐาน '+currency(sums.base)+' · รายได้ก่อนหัก '+currency(sums.gross)+' · เงินหัก '+currency(sums.deductions)+' · ยอดสุทธิ '+currency(sums.net);
   }
 
   async function issuePayrollRecord(event) {
@@ -477,8 +694,10 @@
     const form=event.currentTarget,employeeId=form.querySelector('#sbPayrollEmployee').value,period=form.querySelector('#sbPayrollPeriod').value,sums=payrollBreakdown(employeeId,period);
     if(sums.base===null){showMessage('#sbGlobalMessage','กรุณาบันทึกเงินเดือนพื้นฐานของพนักงานก่อนออกสลิป','error');return;}
     const version=1+payrollRecords.filter(row=>row.employee_id===employeeId&&String(row.pay_period).slice(0,7)===period).reduce((max,row)=>Math.max(max,row.version),0);
+    const record={company_id:profile.company_id,employee_id:employeeId,pay_period:period+'-01',version,base_salary:sums.base,special_earnings:sums.special,gross_income:sums.gross,prepared_by:session.id};
+    if(compensation.some(row=>Object.hasOwn(row,'payroll_adjustments')))record.adjustments=sums.adjustments;
     setLoading(true);
-    try{const {error}=await client.from('payroll_records').insert({company_id:profile.company_id,employee_id:employeeId,pay_period:`${period}-01`,version,base_salary:sums.base,special_earnings:sums.special,gross_income:sums.gross,prepared_by:session.id});if(error)throw error;await reloadData();renderPayrollView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage','ออกสลิปและบันทึกแล้ว','success');}
+    try{const {error}=await client.from('payroll_records').insert(record);if(error)throw error;await reloadData();renderPayrollView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage','ออกสลิปและบันทึกแล้ว','success');}
     catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}
     finally{setLoading(false);}
   }
@@ -490,11 +709,11 @@
     const latestByEmployee=new Map();shiftAssignments.slice().sort((a,b)=>String(b.effective_from).localeCompare(String(a.effective_from))).forEach(row=>{if(!latestByEmployee.has(row.employee_id))latestByEmployee.set(row.employee_id,row);});
     const shiftApprovals=companySettings?.settings?.shiftApprovals||{};
     const roster=visibleEmployees.map(person=>{const assignment=latestByEmployee.get(person.id),shift=assignment&&shifts.find(item=>item.id===assignment.shift_id),active=assignment&&assignment.effective_from<=today&&(!assignment.effective_to||assignment.effective_to>=today),approval=assignment&&shiftApprovals[assignment.id];return `<tr><td>${esc(person.employee_code)} · ${esc(person.full_name)}</td><td>${esc(person.position||'—')}</td><td>${shift?`${esc(shift.name)} · ${esc(String(shift.work_start).slice(0,5))}–${esc(String(shift.work_end).slice(0,5))} · ${active?'มีผลอยู่':`${dateText(assignment.effective_from)} – ${dateText(assignment.effective_to)}`}`:'ยังไม่กำหนดกะ'}</td><td>${approval?`อนุมัติโดย ${esc(approval.supervisorName)} · HR ${esc(approval.hrName)}`:'รอลงชื่ออนุมัติ'}</td><td>${assignment?`<button type="button" class="sb-button secondary" data-shift-edit="${esc(person.id)}">แก้ไขกะ</button>`:'—'}</td></tr>`;}).join('');
-    view.innerHTML=`<section class="sb-card sb-shift-departments"><div class="sb-card-heading"><div><h2>เลือกแผนก</h2><p>เลือกแผนกเพื่อดูรายชื่อพนักงานและกะทำงาน</p></div><button type="button" class="sb-button secondary" data-shift-department="">ทุกแผนก</button></div><div class="sb-department-grid">${departmentCards||'<p class="sb-empty">ยังไม่มีแผนกในระบบ</p>'}</div></section><section class="sb-card sb-wide"><div class="sb-card-heading"><div><h2>${esc(departments.find(item=>item.id===activeShiftDepartmentId)?.name||'พนักงานทุกแผนก')}</h2><p>รายชื่อพนักงานและกะที่มีผล</p></div></div><div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>กะทำงาน</th><th>การอนุมัติ</th><th></th></tr></thead><tbody>${roster||`<tr><td colspan="5" class="sb-empty">${activeEmployees.length?'ไม่พบพนักงานในแผนกนี้':'ยังไม่มีพนักงานที่ปฏิบัติงาน'}</td></tr>`}</tbody></table></div></section><div class="sb-grid"><section class="sb-card"><h2>เพิ่มกะทำงาน</h2><p>สร้างกะสำเร็จรูปที่เลือกใช้กับพนักงานได้</p><form id="sbShiftForm"><label for="sbShiftName">ชื่อกะ</label><input class="sb-input" id="sbShiftName" maxlength="80" required placeholder="เช่น กะเช้า / กะพิเศษ"><div class="sb-form-grid"><div><label for="sbShiftStart">เริ่มงาน</label><input class="sb-input" id="sbShiftStart" type="time" required value="09:00"></div><div><label for="sbShiftEnd">เลิกงาน</label><input class="sb-input" id="sbShiftEnd" type="time" required value="18:00"></div><div><label for="sbShiftGrace">ผ่อนผัน (นาที)</label><input class="sb-input" id="sbShiftGrace" type="number" min="0" max="240" value="0"></div></div><button class="sb-button" type="submit">บันทึกกะ</button></form></section><section class="sb-card"><h2>กำหนดกะให้พนักงาน</h2><form id="sbAssignmentForm"><input type="hidden" id="sbAssignmentId"><label for="sbAssignmentDepartment">แผนก</label><select class="sb-input" id="sbAssignmentDepartment"><option value="">ทุกแผนก</option>${departments.map(item=>`<option value="${esc(item.id)}" ${item.id===activeShiftDepartmentId?'selected':''}>${esc(item.name)}</option>`).join('')}</select><label for="sbAssignmentEmployee">พนักงาน</label><select class="sb-input" id="sbAssignmentEmployee" required>${visibleEmployees.map(person=>`<option value="${esc(person.id)}">${esc(person.employee_code)} · ${esc(person.full_name)}</option>`).join('')}</select><label for="sbAssignmentShift">กะ</label><select class="sb-input" id="sbAssignmentShift" required>${shifts.filter(shift=>shift.active).map(shift=>`<option value="${esc(shift.id)}">${esc(shift.name)} · ${esc(String(shift.work_start).slice(0,5))}–${esc(String(shift.work_end).slice(0,5))}</option>`).join('')}</select><div class="sb-form-grid"><div><label for="sbAssignmentFrom">เริ่มมีผล</label><input class="sb-input" id="sbAssignmentFrom" type="date" required value="${today}"></div><div><label for="sbAssignmentTo">สิ้นสุด (ถ้ามี)</label><input class="sb-input" id="sbAssignmentTo" type="date"></div></div><label for="sbShiftSupervisorApproval">ลงชื่อผู้บังคับบัญชา</label><input class="sb-input" id="sbShiftSupervisorApproval" maxlength="120" required placeholder="พิมพ์ชื่อ-นามสกุลเพื่อยืนยัน"><label for="sbShiftHRApproval">ลงชื่อ HR</label><input class="sb-input" id="sbShiftHRApproval" maxlength="120" required placeholder="พิมพ์ชื่อ-นามสกุลเพื่อยืนยัน"><button class="sb-button" type="submit">กำหนดกะและบันทึกอนุมัติ</button></form></section></div><section class="sb-card sb-wide"><h2>รายการกะ</h2>${shifts.map(shift=>`<p>${esc(shift.name)} · ${esc(String(shift.work_start).slice(0,5))}–${esc(String(shift.work_end).slice(0,5))} · ${shift.active?'ใช้งาน':'ปิดใช้งาน'} ${shift.active?`<button class="sb-button danger" data-shift-disable="${esc(shift.id)}">ปิดกะ</button>`:''}</p>`).join('')||'<p class="sb-empty">ยังไม่มีกะ · เพิ่มกะใหม่ได้จากแบบฟอร์มด้านบน</p>'}</section>`;
+    view.innerHTML=`<section class="sb-card sb-shift-departments"><div class="sb-card-heading"><div><h2>เลือกแผนก</h2><p>เลือกแผนกเพื่อดูรายชื่อพนักงานและกะทำงาน</p></div><button type="button" class="sb-button secondary" data-shift-department="">ทุกแผนก</button></div><div class="sb-department-grid">${departmentCards||'<p class="sb-empty">ยังไม่มีแผนกในระบบ</p>'}</div></section><section class="sb-card sb-wide"><div class="sb-card-heading"><div><h2>${esc(departments.find(item=>item.id===activeShiftDepartmentId)?.name||'พนักงานทุกแผนก')}</h2><p>รายชื่อพนักงานและกะที่มีผล</p></div></div><div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>กะทำงาน</th><th>การอนุมัติ</th><th></th></tr></thead><tbody>${roster||`<tr><td colspan="5" class="sb-empty">${activeEmployees.length?'ไม่พบพนักงานในแผนกนี้':'ยังไม่มีพนักงานที่ปฏิบัติงาน'}</td></tr>`}</tbody></table></div></section><div class="sb-grid"><section class="sb-card"><h2>เพิ่มกะทำงาน</h2><p>สร้างกะสำเร็จรูปที่เลือกใช้กับพนักงานได้</p><form id="sbShiftForm"><label for="sbShiftName">ชื่อกะ</label><input class="sb-input" id="sbShiftName" maxlength="80" required placeholder="เช่น กะเช้า / กะพิเศษ"><div class="sb-form-grid"><div><label for="sbShiftStart">เริ่มงาน</label><input class="sb-input" id="sbShiftStart" type="time" required value="09:00"></div><div><label for="sbShiftEnd">เลิกงาน</label><input class="sb-input" id="sbShiftEnd" type="time" required value="18:00"></div><div><label for="sbShiftGrace">ผ่อนผัน (นาที)</label><input class="sb-input" id="sbShiftGrace" type="number" min="0" max="240" value="0"></div></div><button class="sb-button" type="submit">บันทึกกะ</button></form></section><section class="sb-card"><h2>กำหนดกะให้พนักงาน</h2><form id="sbAssignmentForm"><input type="hidden" id="sbAssignmentId"><label for="sbAssignmentDepartment">แผนก</label><select class="sb-input" id="sbAssignmentDepartment"><option value="">ทุกแผนก</option>${departments.map(item=>`<option value="${esc(item.id)}" ${item.id===activeShiftDepartmentId?'selected':''}>${esc(item.name)}</option>`).join('')}</select><label for="sbAssignmentEmployee">พนักงาน</label><select class="sb-input" id="sbAssignmentEmployee" required>${visibleEmployees.map(person=>`<option value="${esc(person.id)}">${esc(person.employee_code)} · ${esc(person.full_name)}</option>`).join('')}</select><label for="sbAssignmentShift">กะ</label><select class="sb-input" id="sbAssignmentShift" required>${shifts.filter(shift=>shift.active).map(shift=>`<option value="${esc(shift.id)}">${esc(shift.name)} · ${esc(String(shift.work_start).slice(0,5))}–${esc(String(shift.work_end).slice(0,5))}</option>`).join('')}</select><div class="sb-form-grid"><div><label for="sbAssignmentFrom">เริ่มมีผล</label><input class="sb-input" id="sbAssignmentFrom" type="date" required value="${today}"></div><div><label for="sbAssignmentTo">สิ้นสุด (ถ้ามี)</label><input class="sb-input" id="sbAssignmentTo" type="date"></div></div><label for="sbShiftSupervisorApproval">ลงชื่อผู้บังคับบัญชา</label><input class="sb-input" id="sbShiftSupervisorApproval" maxlength="120" required placeholder="พิมพ์ชื่อ-นามสกุลเพื่อยืนยัน"><label for="sbShiftHRApproval">ลงชื่อ HR</label><input class="sb-input" id="sbShiftHRApproval" maxlength="120" required placeholder="พิมพ์ชื่อ-นามสกุลเพื่อยืนยัน">${WorkTimeHR.daysOffMarkup('weeklyDaysOff')}<button class="sb-button" type="submit">กำหนดกะและบันทึกอนุมัติ</button></form></section></div><section class="sb-card sb-wide"><h2>รายการกะ</h2>${shifts.map(shift=>`<p>${esc(shift.name)} · ${esc(String(shift.work_start).slice(0,5))}–${esc(String(shift.work_end).slice(0,5))} · ${shift.active?'ใช้งาน':'ปิดใช้งาน'} ${shift.active?`<button class="sb-button danger" data-shift-disable="${esc(shift.id)}">ปิดกะ</button>`:''}</p>`).join('')||'<p class="sb-empty">ยังไม่มีกะ · เพิ่มกะใหม่ได้จากแบบฟอร์มด้านบน</p>'}</section>`;
     view.querySelectorAll('[data-shift-department]').forEach(button=>button.addEventListener('click',()=>{activeShiftDepartmentId=button.dataset.shiftDepartment||'';renderShiftsView(view);}));
     view.querySelector('#sbAssignmentDepartment').addEventListener('change',event=>{activeShiftDepartmentId=event.currentTarget.value;renderShiftsView(view);});
     view.querySelector('#sbShiftForm').addEventListener('submit',createShift);view.querySelector('#sbAssignmentForm').addEventListener('submit',assignShift);
-    view.querySelectorAll('[data-shift-edit]').forEach(button=>button.addEventListener('click',()=>{const personId=button.dataset.shiftEdit,assignment=latestByEmployee.get(personId),form=view.querySelector('#sbAssignmentForm');if(!assignment)return;const approval=companySettings?.settings?.shiftApprovals?.[assignment.id]||{};form.querySelector('#sbAssignmentId').value=assignment.id;form.querySelector('#sbAssignmentEmployee').value=personId;form.querySelector('#sbAssignmentShift').value=assignment.shift_id;form.querySelector('#sbAssignmentFrom').value=assignment.effective_from;form.querySelector('#sbAssignmentTo').value=assignment.effective_to||'';form.querySelector('#sbShiftSupervisorApproval').value=approval.supervisorName||'';form.querySelector('#sbShiftHRApproval').value=approval.hrName||'';form.querySelector('button[type="submit"]').textContent='บันทึกการแก้ไข';form.scrollIntoView({behavior:'smooth',block:'center'});}));
+    view.querySelectorAll('[data-shift-edit]').forEach(button=>button.addEventListener('click',()=>{const personId=button.dataset.shiftEdit,assignment=latestByEmployee.get(personId),form=view.querySelector('#sbAssignmentForm');if(!assignment)return;const approval=companySettings?.settings?.shiftApprovals?.[assignment.id]||{};form.querySelector('#sbAssignmentId').value=assignment.id;form.querySelector('#sbAssignmentEmployee').value=personId;form.querySelector('#sbAssignmentShift').value=assignment.shift_id;form.querySelector('#sbAssignmentFrom').value=assignment.effective_from;form.querySelector('#sbAssignmentTo').value=assignment.effective_to||'';form.querySelector('#sbShiftSupervisorApproval').value=approval.supervisorName||'';form.querySelector('#sbShiftHRApproval').value=approval.hrName||'';form.querySelectorAll('[name="weeklyDaysOff"]').forEach(input=>{input.checked=connectedWeeklyOff(personId,assignment.effective_from).map(String).includes(input.value);});form.querySelector('button[type="submit"]').textContent='บันทึกการแก้ไข';form.scrollIntoView({behavior:'smooth',block:'center'});}));
     view.querySelectorAll('[data-shift-disable]').forEach(button=>button.addEventListener('click',()=>disableShift(button.dataset.shiftDisable)));
   }
 
@@ -511,7 +730,7 @@
     if(end&&end<start){showMessage('#sbGlobalMessage','วันที่สิ้นสุดต้องไม่อยู่ก่อนวันเริ่ม','error');return;}
     const overlaps=shiftAssignments.some(row=>row.id!==assignmentId&&row.employee_id===employeeId&&row.effective_from<=(end||'9999-12-31')&&(row.effective_to||'9999-12-31')>=start);
     if(overlaps){showMessage('#sbGlobalMessage','ช่วงวันที่นี้ทับซ้อนกับกะที่กำหนดไว้แล้ว','error');return;}
-    setLoading(true);try{const values={company_id:profile.company_id,employee_id:employeeId,shift_id:shiftId,effective_from:start,effective_to:end};let savedId=assignmentId;if(assignmentId){const result=await client.from('employee_shifts').update(values).eq('id',assignmentId);if(result.error)throw result.error;}else{const result=await client.from('employee_shifts').insert(values).select('id').single();if(result.error)throw result.error;savedId=result.data.id;}const settings={...(companySettings?.settings||{}),shiftApprovals:{...(companySettings?.settings?.shiftApprovals||{}),[savedId]:{supervisorName,hrName,approvedAt:new Date().toISOString()}}};const settingsResult=await client.from('company_settings').upsert({company_id:profile.company_id,settings,annual_leave_quota:companySettings?.annual_leave_quota??6},{onConflict:'company_id'});if(settingsResult.error)throw settingsResult.error;await reloadData();renderShiftsView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage',assignmentId?'แก้ไขกะและบันทึกการอนุมัติแล้ว':'กำหนดกะและบันทึกการอนุมัติแล้ว','success');}catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}finally{setLoading(false);}
+    setLoading(true);try{const values={company_id:profile.company_id,employee_id:employeeId,shift_id:shiftId,effective_from:start,effective_to:end};let savedId=assignmentId;if(assignmentId){const result=await client.from('employee_shifts').update(values).eq('id',assignmentId);if(result.error)throw result.error;}else{const result=await client.from('employee_shifts').insert(values).select('id').single();if(result.error)throw result.error;savedId=result.data.id;}const settings={...(companySettings?.settings||{}),shiftApprovals:{...(companySettings?.settings?.shiftApprovals||{}),[savedId]:{supervisorName,hrName,approvedAt:new Date().toISOString()}},weeklyDaysOff:{...(companySettings?.settings?.weeklyDaysOff||{}),[savedId]:[...form.querySelectorAll('[name="weeklyDaysOff"]:checked')].map(input=>Number(input.value))}};const settingsResult=await client.from('company_settings').upsert({company_id:profile.company_id,settings,annual_leave_quota:companySettings?.annual_leave_quota??6},{onConflict:'company_id'});if(settingsResult.error)throw settingsResult.error;await reloadData();renderShiftsView(root.querySelector('#sbView'));showMessage('#sbGlobalMessage',assignmentId?'แก้ไขกะและบันทึกการอนุมัติแล้ว':'กำหนดกะและบันทึกการอนุมัติแล้ว','success');}catch(error){showMessage('#sbGlobalMessage',errorText(error),'error');}finally{setLoading(false);}
   }
 
   async function disableShift(id) {
@@ -552,7 +771,7 @@
   function renderLeaveTable(rows, people, canReview) {
     const names=new Map(people.map(person=>[person.id,person]));
     const canCancel=!canReview&&!roleIsHr(profile),showActions=canReview||canCancel;
-    return `<div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>พนักงาน</th><th>ประเภท</th><th>ช่วงวัน / เหตุผล</th><th>สถานะ</th>${showActions?'<th>ดำเนินการ</th>':''}</tr></thead><tbody>${rows.map(row=>`<tr><td>${esc(names.get(row.employee_id)?.full_name||'ฉัน')}</td><td>${esc(row.leave_type)}</td><td>${dateText(row.start_date)} – ${dateText(row.end_date)}${row.reason?`<details class="sb-request-details"><summary>ดูเหตุผลก่อนพิจารณา</summary><p>${esc(row.reason)}</p></details>`:`<small class="sb-subtle"><br>ไม่ได้ระบุเหตุผล</small>`}</td><td><span class="sb-pill ${esc(row.status)}">${esc(statusTh(row.status))}</span>${row.decision_note?`<div class="sb-rejection-reason"><b>เหตุผลที่ไม่อนุมัติ</b><p>${esc(row.decision_note)}</p></div>`:''}</td>${showActions?`<td>${canReview&&row.status==='pending'?`<button class="sb-button" data-leave-approve="${esc(row.id)}">อนุมัติ</button> <button class="sb-button danger" data-leave-reject="${esc(row.id)}">ไม่อนุมัติ</button>`:canCancel&&row.status==='pending'?`<button class="sb-button danger" data-leave-cancel="${esc(row.id)}">ยกเลิก</button>`:'—'}</td>`:''}</tr>`).join('')||`<tr><td colspan="${showActions?5:4}" class="sb-empty">ยังไม่มีคำขอลา</td></tr>`}</tbody></table></div>`;
+    return `<div class="sb-table-wrap"><table class="sb-table"><thead><tr><th>พนักงาน</th><th>ประเภท</th><th>ช่วงวัน / เหตุผล</th><th>สถานะ</th><th>เอกสาร</th>${showActions?'<th>ดำเนินการ</th>':''}</tr></thead><tbody>${rows.map(row=>`<tr><td>${esc(names.get(row.employee_id)?.full_name||'ฉัน')}</td><td>${esc(row.leave_type)}</td><td>${dateText(row.start_date)} – ${dateText(row.end_date)}${row.reason?`<details class="sb-request-details"><summary>ดูเหตุผลก่อนพิจารณา</summary><p>${esc(row.reason)}</p></details>`:`<small class="sb-subtle"><br>ไม่ได้ระบุเหตุผล</small>`}</td><td><span class="sb-pill ${esc(row.status)}">${esc(statusTh(row.status))}</span>${row.decision_note?`<div class="sb-rejection-reason"><b>เหตุผลที่ไม่อนุมัติ</b><p>${esc(row.decision_note)}</p></div>`:''}</td><td><button class="sb-button secondary" data-leave-print="${esc(row.id)}">พิมพ์</button> <button class="sb-button secondary" data-leave-pdf="${esc(row.id)}">ดาวน์โหลด PDF</button></td>${showActions?`<td>${canReview&&row.status==='pending'?`<button class="sb-button" data-leave-approve="${esc(row.id)}">อนุมัติ</button> <button class="sb-button danger" data-leave-reject="${esc(row.id)}">ไม่อนุมัติ</button>`:canCancel&&row.status==='pending'?`<button class="sb-button danger" data-leave-cancel="${esc(row.id)}">ยกเลิก</button>`:'—'}</td>`:''}</tr>`).join('')||`<tr><td colspan="${showActions?5:4}" class="sb-empty">ยังไม่มีคำขอลา</td></tr>`}</tbody></table></div>`;
   }
 
   async function punch(action) {
@@ -564,18 +783,20 @@
   async function submitLeave(event) {
     event.preventDefault(); const form=event.currentTarget, start=form.querySelector('#sbLeaveStart').value,end=form.querySelector('#sbLeaveEnd').value;
     if(!employee?.id){showMessage('#sbLeaveMessage','ไม่พบข้อมูลพนักงานที่เชื่อมกับบัญชี','error');return;}
+    if(form.querySelector('#sbLeaveDuration').value!=='full'&&start!==end){showMessage('#sbLeaveMessage','การลาครึ่งวันต้องเลือกวันเดียวกัน','error');return;}
     if(end<start){showMessage('#sbLeaveMessage','วันสิ้นสุดต้องไม่อยู่ก่อนวันเริ่ม','error');return;}
     setLoading(true);
     try {
-      const {data,error}=await client.from('leave_requests').insert({company_id:profile.company_id,employee_id:employee.id,leave_type:form.querySelector('#sbLeaveType').value,start_date:start,end_date:end,reason:form.querySelector('#sbLeaveReason').value.trim()||null,status:'pending'}).select('id').single();
+      const {data,error}=await client.rpc('employee_submit_leave',{p_leave_type:form.querySelector('#sbLeaveType').value,p_start_date:start,p_end_date:end,p_duration_part:form.querySelector('#sbLeaveDuration').value,p_reason:form.querySelector('#sbLeaveReason').value.trim()||null,p_attachments:[]});
       if(error)throw error;
-      void sendRequestPush('leave_requests','created',data?.id);
+      void sendRequestPush('leave_requests','created',data?.id||data?.[0]?.id);
       await reloadData(); renderLeaveView(root.querySelector('#sbView')); showMessage('#sbGlobalMessage','ส่งคำขอลาแล้ว','success');
     } catch(error) { showMessage('#sbLeaveMessage',errorText(error),'error'); }
     finally { setLoading(false); }
   }
 
   function bindLeaveDecisions(container) {
+    container.querySelectorAll('[data-leave-pdf],[data-leave-print]').forEach(button=>button.addEventListener('click',()=>{const row=leaves.find(r=>r.id===(button.dataset.leavePdf||button.dataset.leavePrint));if(row)printConnectedRequest(row,true,!!button.dataset.leavePdf);}));
     container.querySelectorAll('[data-leave-approve],[data-leave-reject]').forEach(button=>button.addEventListener('click',async()=>{
       if(!roleIsHr(profile)||loading)return;
       const approved=button.hasAttribute('data-leave-approve'),id=button.dataset.leaveApprove||button.dataset.leaveReject;
