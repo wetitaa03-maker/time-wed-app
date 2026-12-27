@@ -16,6 +16,7 @@ for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
   if (!fs.existsSync(file)) throw new Error(`Missing script: ${file}`);
 }
 const files = fs.readdirSync('.');
+run(['build-worktime-repair.js', '--check']);
 for (const file of files.filter(name => name.endsWith('.js') && !name.endsWith('.test.js'))) {
   run(['--check', file]);
 }

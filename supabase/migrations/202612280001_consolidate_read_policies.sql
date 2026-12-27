@@ -8,6 +8,7 @@ create table if not exists worktime_maintenance.policy_backup (
   roles name[] not null, cmd text not null, qual text, with_check text,
   primary key (tablename, policyname)
 );
+alter table worktime_maintenance.policy_backup enable row level security;
 revoke all on worktime_maintenance.policy_backup from public, anon, authenticated;
 
 do $worktime$

@@ -1,5 +1,5 @@
--- One-time repair for the existing WorkTime project. Run after reviewing the preflight.
--- The transaction rolls back on any error. No employee data is changed.
+-- One-time repair for the existing WorkTime project. Review before running.
+-- The transaction rolls back on error. No employee data is changed.
 begin;
 
 -- pre-repair-snapshot.sql
@@ -9,11 +9,13 @@ revoke all on schema worktime_maintenance from public, anon, authenticated;
 create table if not exists worktime_maintenance.pre_repair_policies as
   select schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check
   from pg_policies where schemaname='public';
+alter table worktime_maintenance.pre_repair_policies enable row level security;
 revoke all on worktime_maintenance.pre_repair_policies from public, anon, authenticated;
 create table if not exists worktime_maintenance.pre_repair_function_acl as
   select p.oid::regprocedure::text as signature, p.proacl::text as acl
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.proname in ('log_disciplinary_change','rls_auto_enable');
+alter table worktime_maintenance.pre_repair_function_acl enable row level security;
 revoke all on worktime_maintenance.pre_repair_function_acl from public, anon, authenticated;
 
 
@@ -124,6 +126,7 @@ create table if not exists worktime_maintenance.policy_backup (
   roles name[] not null, cmd text not null, qual text, with_check text,
   primary key (tablename, policyname)
 );
+alter table worktime_maintenance.policy_backup enable row level security;
 revoke all on worktime_maintenance.policy_backup from public, anon, authenticated;
 
 do $worktime$
@@ -169,6 +172,11 @@ begin
   end loop;
 end
 $worktime$;
+
+
+-- migrations/202612290001_fix_trigger_search_path.sql
+-- All object references in the trigger body are schema-qualified.
+alter function public.apply_worktime_shift_approval() set search_path = '';
 
 
 commit;
