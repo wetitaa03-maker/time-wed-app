@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict');
+require('./worktime-hr.js');
+require('./worktime-calendar.js');
+const calendar=globalThis.WorkTimeCalendar;
+const people=[{id:'1',code:'001',name:'สมชาย',position:'ช่าง',departmentId:'a'},{id:'2',code:'002',name:'สมหญิง',departmentId:'b',startDate:'2026-12-03'}];
+const depts=calendar.departments(people,[{id:'a',name:'ผลิต'},{id:'b',name:'บัญชี'}]);
+const getDay=(p,d)=>d.endsWith('01')?{kind:'off'}:d.endsWith('02')?{kind:'leave',note:'ลาป่วย'}:d.endsWith('03')?{kind:'unassigned'}:{kind:'shift',name:d.endsWith('04')?'กะดึก':'กะเช้า',start:'08:00',end:'17:00',note:d.endsWith('05')?'ลาครึ่งวันช่วงเช้า':''};
+const days=calendar.buildMonth('2026-12',people,depts,getDay);
+const individual=calendar.filterDays(days,'','', '1');
+assert.ok(individual.every(d=>d.groups.every(g=>g.people.every(p=>p.person.id==='1'))));
+assert.equal(calendar.filterDays(days,'b','','1').every(d=>d.groups.length===0),true);
+const entries=calendar.directoryDetails(depts,days),first=entries.find(e=>e.code==='001'),second=entries.find(e=>e.code==='002');
+assert.deepEqual(first.off,['01']);assert.deepEqual(first.leave,['02']);assert.deepEqual(first.unassigned,['03']);assert.equal(first.workDays,28);
+assert.deepEqual(second.off,[]);assert.equal(second.workDays,28);
+assert.match(calendar.directoryCells(first)[3],/วันที่ 04/);
+assert.match(calendar.directoryCells(first)[5],/02 · ลาป่วย/);
+assert.match(calendar.directoryCells(first)[5],/05 · ลาครึ่งวันช่วงเช้า/);
+assert.ok(calendar.directoryPrint(entries,'รายงาน','2026-12').includes('ตำแหน่ง'));
+assert.equal(calendar.directoryExcelRows(entries)[0].length,8);
+const saved={document:globalThis.document,create:URL.createObjectURL,revoke:URL.revokeObjectURL,timeout:globalThis.setTimeout};
+let blob,clicked=false;const drawn=[];
+try{
+  const ctx={scale(){},fillRect(){},strokeRect(){},fillText(t){drawn.push(t);},measureText(t){return {width:Array.from(t).length*5};}};
+  const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/jpeg;base64,/9j/2Q=='};
+  globalThis.document={createElement:tag=>tag==='canvas'?canvas:{click(){clicked=true;}}};
+  URL.createObjectURL=b=>{blob=b;return 'blob:test';};URL.revokeObjectURL=()=>{};globalThis.setTimeout=fn=>fn();
+  const handlers={},element={addEventListener:(type,fn)=>handlers[type]=fn,querySelector:()=>null};
+  calendar.mount(element,{people,departments:depts,initialMonth:'2026-12',getDay},{department:'',scope:'all'});
+  assert.match(element.innerHTML,/data-control="employee"/);
+  handlers.change({target:{dataset:{control:'employee'},value:'1'}});
+  assert.match(element.innerHTML,/value="1" selected/);
+  handlers.change({target:{dataset:{control:'department'},value:'b'}});
+  assert.doesNotMatch(element.innerHTML,/value="1" selected/);
+  handlers.click({target:{closest:s=>s==='[data-action]'?{dataset:{action:'people-pdf'}}:null}});
+  assert.ok(clicked);assert.equal(blob.type,'application/pdf');assert.ok(drawn.includes('วันที่ Day Off'));assert.ok(drawn.includes('ตำแหน่ง'));
+}finally{globalThis.document=saved.document;URL.createObjectURL=saved.create;URL.revokeObjectURL=saved.revoke;globalThis.setTimeout=saved.timeout;}
+console.log('PASS: monthly employee directory details and PDF export');

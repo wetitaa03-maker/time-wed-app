@@ -16,7 +16,7 @@ class Element {
   close(){this.open=false;this.dispatch('close');}
   remove(){this.removed=true;}
   reset(){for(const e of Object.values(elements))e.value='';}
-  closest(selector){return this.matches?.[selector]||null;}
+  closest(selector){return this.matches?.[selector]||(selector==='div'?this:null);}
   querySelector(selector){return resolveElement(selector,this);}
   querySelectorAll(){return [];}
   setAttribute(name,value){this[name]=String(value);}
@@ -35,15 +35,22 @@ const resolveElement=(selector,scope)=>{const id=selector.match(/^#([\w-]+)$/)?.
 const pageNames=['dashboard','attendance','employees','history','reports','settings'];
 const pages=pageNames.map(n=>{const e=new Element('page-'+n);e.id='page-'+n;return e;});
 const navs=pageNames.map(n=>{const e=new Element('nav-'+n);e.dataset.page=n;return e;});
-const mockDoc={querySelector(s){return resolveElement(s);},querySelectorAll(s){return s==='.page'?pages:s==='.nav-link'?navs:s==='[data-go]'?[]:[];},createElement(tag){return new Element(tag);},body:new Element('body'),documentElement:new Element('html')};
+const mockDoc={addEventListener(){},querySelector(s){return resolveElement(s)||(s.startsWith('.report-')?new Element('report-label'):null);},querySelectorAll(s){return s==='.page'?pages:s==='.nav-link'?navs:s==='[data-go]'?[]:[];},createElement(tag){return new Element(tag);},body:new Element('body'),documentElement:new Element('html')};
 class FakeOption {constructor(text,value){this.text=text;this.value=value;}}
 const data=new Map();
 data.set('worktime_demo_employee_profiles_v2','2');
 let exportedBlob;
 const ctx={document:mockDoc,Node:{TEXT_NODE:3,ELEMENT_NODE:1},MutationObserver:class{observe(){} disconnect(){}},Option:FakeOption,Intl,Date,Math,JSON,Number,String,Set,Array,Blob,URL:{createObjectURL(blob){exportedBlob=blob;return 'blob:test';},revokeObjectURL(){}},crypto:{randomUUID:()=>`id-${Math.random()}`},setTimeout,clearTimeout,setInterval(){},localStorage:{getItem(k){return data.has(k)?data.get(k):null;},setItem(k,v){data.set(k,v);}},console};
-ctx.window=ctx; vm.runInNewContext(source,ctx,{filename:'script.js'});
+ctx.window=ctx; vm.runInNewContext(fs.readFileSync('worktime-hr.js','utf8'),ctx,{filename:'worktime-hr.js'}); vm.runInNewContext(fs.readFileSync('worktime-flex-demo.js','utf8'),ctx,{filename:'worktime-flex-demo.js'}); vm.runInNewContext(source,ctx,{filename:'script.js'});
 const getEmployees=()=>JSON.parse(data.get('worktime_employees_v1'));
 const getRecords=()=>JSON.parse(data.get('worktime_attendance_v1'));
+assert.ok(elements.demoLoginDepartment.options.some(option=>option.value==='HR'),'demo departments populate on load');
+elements.demoLoginDepartment.value='HR';elements.demoLoginDepartment.dispatch('change');
+assert.equal(elements.demoLoginEmployee.disabled,false,'choosing HR enables the demo employee selector');
+assert.ok(elements.demoLoginEmployee.options.some(option=>option.value==='demo-hr-account'),'HR demo account appears in employee selector');
+elements.demoLoginDepartment.value='IT';elements.demoLoginDepartment.dispatch('change');
+assert.equal(elements.demoLoginEmployee.disabled,false,'choosing a staff department enables the demo employee selector');
+assert.ok(elements.demoLoginEmployee.options.some(option=>option.value.startsWith('demo-')),'staff demo accounts appear in employee selector');
 const initialEmployeeCount=getEmployees().length,initialRecordCount=getRecords().length;
 assert.ok(initialEmployeeCount>=5,'first run seeds employees');
 assert.ok(initialRecordCount>=2,'first run seeds history once');
@@ -98,3 +105,86 @@ const damagedCtx={...ctx,localStorage:{getItem(k){return damaged.has(k)?damaged.
 for(const el of Object.values(elements))el.listeners={};vm.runInNewContext(source,damagedCtx,{filename:'script-corrupt-storage.js'});
 assert.ok(JSON.parse(damaged.get('worktime_employees_v1')).length>=5,'malformed storage recovers without crashing');
 console.log('PASS: first-run data, attendance validation, employee create/update/delete-confirm/cancel, duplicate rejection, search, date filters, report, settings and simulated reload persistence');
+
+// Exercise the actual demo approval and roster integration inside the app closure.
+const instrumented=source.replace(/\}\)\(\);\s*$/, `
+  window.__hrTest={
+    setup(id){activeUserId=DEMO_HR_ID;settings.monthlyDaysOff={'2026-12':{[id]:[0,6]}};employees.push({...employee(id),id:'test-coverage-colleague',code:'COVER',name:'พนักงานทดสอบกำลังคน'});saveAll();},
+    add(row){approvalRequests.push(row);saveAll();},
+    review(id){reviewApprovalRequest(id,true);},
+    day(id,date){return demoRosterDay(employee(id),date);},
+    shift(id,month){return selectedShiftFor(employee(id),month);},
+    documentUser(id){activeUserId=id;},
+    submitDocument(){return submitDocumentRequest({preventDefault(){}});},
+    renderDocuments(){renderDocumentRequests();},
+    minDocumentDate(){return addBusinessDays(todayISO(),3);},
+    documents(){return approvalRequests.filter(x=>x.type==='document');},
+    approveDocument(id){reviewApprovalRequest(id,true,'','ผู้จัดการ HR');}
+  };
+})();`);
+for(const el of Object.values(elements))el.listeners={};
+vm.runInNewContext(instrumented,ctx,{filename:'script-hr-integration.js'});
+const hrTest=ctx.__hrTest,personId=getEmployees().find(e=>e.code==='TEST100').id;
+hrTest.setup(personId);
+hrTest.add({id:'test-swap',employeeId:personId,type:'offday_change',status:'รออนุมัติ',fields:{offDate:'2026-12-20',workDate:'2026-12-21'}});
+assert.equal(hrTest.day(personId,'2026-12-20').off,true);
+hrTest.review('test-swap');
+assert.equal(hrTest.day(personId,'2026-12-20').off,false);
+assert.equal(hrTest.day(personId,'2026-12-21').off,true);
+// Simulate a request submitted in another tab after the HR screen was opened.
+const otherTabRequests=JSON.parse(data.get('worktime_approval_requests_v1'));
+otherTabRequests.push({id:'other-tab-swap',employeeId:personId,type:'offday_change',status:'รออนุมัติ',
+  fields:{offDate:'2569-12-26',workDate:'2569-12-23'}});
+data.set('worktime_approval_requests_v1',JSON.stringify(otherTabRequests));
+hrTest.review('other-tab-swap');
+const reviewedOtherTab=JSON.parse(data.get('worktime_approval_requests_v1')).find(x=>x.id==='other-tab-swap');
+assert.equal(reviewedOtherTab.status,'อนุมัติ');
+assert.equal(reviewedOtherTab.fields.offDate,'2026-12-26');
+assert.equal(hrTest.day(personId,'2026-12-26').off,false);
+assert.equal(hrTest.day(personId,'2026-12-23').off,true);
+hrTest.add({id:'invalid-source',employeeId:personId,type:'offday_change',status:'รออนุมัติ',
+  fields:{offDate:'2026-12-22',workDate:'2026-12-24'}});
+hrTest.review('invalid-source');
+assert.equal(JSON.parse(data.get('worktime_approval_requests_v1')).find(x=>x.id==='invalid-source').status,'รออนุมัติ');
+assert.match(elements.toast.textContent,/วันที่เลือกยังไม่ใช่วันหยุดที่ได้รับอนุมัติ/);
+hrTest.add({id:'test-shift',employeeId:personId,type:'shift_change',status:'รออนุมัติ',fields:{effectiveMonth:'2026-12',requestedShift:'กะบ่าย'}});
+hrTest.review('test-shift');
+assert.equal(hrTest.shift(personId,'2026-12').workStart,'13:00');
+console.log('PASS: approved shift and day-off changes appear in the demo roster');
+async function checkDocumentRequests(){
+  const fill=()=>{
+    elements.documentRequestType.value='หนังสือรับรองการทำงาน';
+    elements.documentRequestCopies.value='2';
+    elements.documentRequestNeededBy.value=hrTest.minDocumentDate();
+    elements.documentRequestDetails.value='ใช้ประกอบการสมัคร';
+  };
+  hrTest.documentUser('demo-hr-account');
+  fill();
+  await hrTest.submitDocument();
+  const hrRequest=hrTest.documents().find(x=>x.employeeId==='demo-hr-account');
+  assert.ok(hrRequest,'HR submits under their own account');
+  assert.equal(hrRequest.fields.documentCopies,'2');
+  assert.equal(hrRequest.status,'รออนุมัติ');
+  assert.equal(elements.documentRequestFormPanel.hidden,false);
+  hrTest.documentUser(personId);
+  fill();
+  await hrTest.submitDocument();
+  const staffRequest=hrTest.documents().find(x=>x.employeeId===personId);
+  assert.ok(staffRequest,'staff use the same form and storage');
+  hrTest.documentUser('demo-hr-account');
+  elements.documentRequestScope.value='mine';
+  elements.documentRequestTypeFilter.value='all';
+  hrTest.renderDocuments();
+  assert.equal(elements.documentRequestBody.children.length,1,'HR can filter to own requests');
+  hrTest.approveDocument(hrRequest.id);
+  assert.equal(hrRequest.status,'อนุมัติ','review updates the requester status');
+  assert.ok(elements.documentRequestBody.children[0].innerHTML.includes('อนุมัติ'));
+  elements.documentRequestScope.value='all';
+  hrTest.renderDocuments();
+  assert.equal(elements.documentRequestBody.children.length,hrTest.documents().length,'HR can still review all requests');
+  hrTest.documentUser(personId);
+  hrTest.renderDocuments();
+  assert.equal(elements.documentRequestBody.children.length,hrTest.documents().filter(x=>x.employeeId===personId).length,'staff only see their own requests');
+  console.log('PASS: HR and staff document submission, status and request visibility');
+}
+checkDocumentRequests().catch(error=>{console.error(error);process.exitCode=1;});
