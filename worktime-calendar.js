@@ -69,8 +69,9 @@
       return {date,groups};
     });
   }
-  function filterDays(days,dept,filter) {
-    return days.map(d=>({date:d.date,groups:d.groups.filter(g=>(!dept||g.deptId===dept)&&(!filter||g.key===filter))}));
+  function filterDays(days,dept,filter,employee='') {
+    return days.map(d=>({date:d.date,groups:d.groups.filter(g=>(!dept||g.deptId===dept)&&(!filter||g.key===filter))
+      .map(g=>employee?{...g,people:g.people.filter(p=>String(p.person.id)===String(employee))}:g).filter(g=>g.people.length)}));
   }
   function colorMap(days) {
     const keys=[...new Set(days.flatMap(d=>d.groups.filter(g=>g.kind==='shift').map(g=>g.key)))].sort();
@@ -127,6 +128,103 @@
   }
   function employeeRows(depts) {
     return [['แผนก','รหัสพนักงาน','ชื่อพนักงาน'],...depts.flatMap(d=>d.people.map(p=>[d.name,p.code||'',p.name]))];
+  }
+  function directoryDetails(depts,days) {
+    const entries=new Map();
+    for(const dept of depts)for(const person of dept.people){
+      const entry={department:dept.name,code:person.code||'',name:person.name,position:person.position||'',
+        shifts:new Map(),off:[],leave:[],leaveDetails:[],unassigned:[],workDays:0};
+      entries.set(String(person.id),entry);
+    }
+    for(const day of days)for(const group of day.groups)for(const {person,note} of group.people){
+      const entry=entries.get(String(person.id));if(!entry)continue;
+      const date=day.date.slice(8);
+      if(group.kind==='shift'){
+        const key=group.key;
+        if(!entry.shifts.has(key))entry.shifts.set(key,{label:groupTitle(group),dates:[]});
+        entry.shifts.get(key).dates.push(date);entry.workDays++;
+      }else if(group.kind==='off')entry.off.push(date);
+      else if(group.kind==='leave')entry.leave.push(date);
+      else entry.unassigned.push(date);
+      if(group.kind==='leave'||String(note||'').startsWith('ลาครึ่งวัน'))entry.leaveDetails.push(date+(note?' · '+note:''));
+    }
+    return [...entries.values()].map(e=>({...e,shifts:[...e.shifts.values()]}));
+  }
+  function directoryCells(e) {
+    const dates=values=>values.length?values.join(', '):'—';
+    const shifts=e.shifts.map(s=>s.label+' ('+s.dates.length+' วัน)'+(e.shifts.length>1?' · วันที่ '+dates(s.dates):'')).join('\n');
+    return [e.code||'—',e.name,e.position||'—',shifts||'—',dates(e.off),e.leaveDetails.length?e.leaveDetails.join('\n'):dates(e.leave),
+      e.workDays+' วัน'+(e.unassigned.length?'\nไม่กำหนดกะ '+dates(e.unassigned):'')];
+  }
+  const directoryHeaders=['รหัสพนักงาน','ชื่อพนักงาน','ตำแหน่ง','กะและเวลางาน','วันที่ Day Off','วันที่ลา','วันทำงาน'];
+  function directoryExcelRows(entries){
+    return [['แผนก',...directoryHeaders],...entries.map(e=>[e.department,...directoryCells(e)])];
+  }
+  function directoryPrint(entries,title,month) {
+    return '<style>@page{size:A4 landscape;margin:10mm}td,th{font-size:9pt;white-space:pre-line}thead{display:table-header-group}</style><h1>'+esc(title)+'</h1><p>รอบเดือน '+esc(monthTitle(month))+'</p>'+
+      '<table><thead><tr><th>แผนก</th>'+directoryHeaders.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+      entries.map(e=>'<tr>'+[e.department,...directoryCells(e)].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  }
+  function directoryPdf(entries,title,month) {
+    const width=842,height=595,margin=26,bottom=height-30,columns=[75,150,100,185,105,105,70];
+    const canvas=document.createElement('canvas');canvas.width=width*2;canvas.height=height*2;
+    const ctx=canvas.getContext('2d');ctx.scale(2,2);
+    const images=[];let y=0,currentDept='';
+    const font=(bold,size=10)=>{ctx.font=(bold?'bold ':'')+size+'px "Leelawadee UI", Tahoma, sans-serif';};
+    function wrap(value,max){
+      const lines=[];
+      for(const paragraph of String(value).split('\n')){
+        let line='';const words=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('th',{granularity:'word'}).segment(paragraph)].map(s=>s.segment):Array.from(paragraph);
+        for(const word of words){
+          if(ctx.measureText(line+word).width<=max){line+=word;continue;}
+          if(line){lines.push(line);line='';}
+          for(const ch of Array.from(word)){if(line&&ctx.measureText(line+ch).width>max){lines.push(line);line='';}line+=ch;}
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
+    function finish(){
+      const raw=atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]);
+      images.push({width:canvas.width,height:canvas.height,pageWidth:841.89,pageHeight:595.28,bytes:Uint8Array.from(raw,c=>c.charCodeAt(0))});
+    }
+    function start(){
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+      ctx.fillStyle='#18334e';font(true,17);ctx.fillText(title,margin,30);
+      font(false,11);ctx.fillStyle='#40556c';ctx.fillText('รอบเดือน '+monthTitle(month)+' · หน้า '+(images.length+1),margin,49);
+      ctx.fillText('วันที่ Day Off และวันที่ลาแสดงเป็นเลขวันที่ในเดือนที่เลือก',margin,65);
+      y=79;currentDept='';
+      ctx.fillStyle='#eaf0f7';ctx.fillRect(margin,y,790,25);ctx.fillStyle='#18334e';font(true,10);
+      let x=margin;directoryHeaders.forEach((h,i)=>{ctx.fillText(h,x+4,y+16);x+=columns[i];});y+=25;
+    }
+    function deptHeader(dept){
+      ctx.fillStyle='#f0f4f8';ctx.fillRect(margin,y,790,22);ctx.fillStyle='#18334e';font(true,11);
+      ctx.fillText('แผนก '+dept,margin+5,y+15);y+=22;currentDept=dept;
+    }
+    start();
+    for(const entry of entries){
+      font(false);const cells=directoryCells(entry).map((v,i)=>wrap(v,columns[i]-8));
+      const lines=Math.max(...cells.map(c=>c.length));let offset=0;
+      while(offset<lines){
+        if(currentDept!==entry.department){
+          if(y+22+22>bottom){finish();start();}
+          deptHeader(entry.department);
+        }
+        const capacity=Math.floor((bottom-y-8)/13);
+        if(capacity<1){finish();start();continue;}
+        const count=Math.min(capacity,lines-offset),rowHeight=count*13+8;
+        let x=margin;font(false);ctx.fillStyle='#18263a';ctx.strokeStyle='#c5d0dc';
+        for(let i=0;i<columns.length;i++){
+          ctx.strokeRect(x,y,columns[i],rowHeight);
+          for(let j=0;j<count;j++)if(cells[i][offset+j])ctx.fillText(cells[i][offset+j],x+4,y+13+j*13);
+          x+=columns[i];
+        }
+        y+=rowHeight;offset+=count;
+        if(offset<lines){finish();start();}
+      }
+    }
+    if(!entries.length){font(false,11);ctx.fillStyle='#40556c';ctx.fillText('ไม่มีข้อมูลพนักงาน',margin+5,y+18);}
+    finish();download(root.WorkTimeHR.makePdf(images),title+'_'+month+'.pdf');
   }
   function download(blob,name) {
     const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -217,10 +315,11 @@
     else if(state.department&&!depts.some(d=>d.id===state.department))state.department='';
     if(!state.openDepartments || typeof state.openDepartments.has!=='function')state.openDepartments=new Set();
     state.filter=state.filter||'';
+    state.employee=state.employee||'';
     state.detailOpen=Boolean(state.detailOpen);
     state.scope=state.scope==='all'?'all':'selected';
     if(!state.date?.startsWith(state.month))state.date=todayISO().startsWith(state.month)?todayISO():state.month+'-01';
-    let cacheMonth='',days=[],colors=new Map(),visible=[],visibleDepts=[],filterOptions=[];
+    let cacheMonth='',days=[],colors=new Map(),visible=[],visibleDepts=[],filterOptions=[],employeeOptions=[];
     function prepare() {
       if(cacheMonth!==state.month) {
         days=buildMonth(state.month,people,depts,options.getDay);
@@ -231,8 +330,10 @@
       const shifts=new Map(groups.filter(g=>g.kind==='shift').map(g=>[g.key,groupTitle(g)]));
       filterOptions=[['','ทุกกะและวันหยุด'],...[...shifts].sort((a,b)=>a[1].localeCompare(b[1],'th')),['off','Day Off'],['leave','ลางาน'],['unassigned','ยังไม่กำหนดกะ']];
       if(!filterOptions.some(([key])=>key===state.filter))state.filter='';
-      visible=filterDays(days,state.department,state.filter);
       visibleDepts=depts.filter(d=>!state.department||d.id===state.department);
+      employeeOptions=visibleDepts.flatMap(d=>d.people).sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')||String(a.code).localeCompare(String(b.code)));
+      if(!employeeOptions.some(p=>p.id===state.employee))state.employee='';
+      visible=filterDays(days,state.department,state.filter,state.employee);
       return [...new Map(groups.map(g=>[g.key,g])).values()].sort((a,b)=>a.kind.localeCompare(b.kind)||groupTitle(a).localeCompare(groupTitle(b),'th'));
     }
     function draw() {
@@ -243,13 +344,13 @@
       const option=(value,label,chosen)=>'<option value="'+esc(value)+'"'+(chosen?' selected':'')+'>'+esc(label)+'</option>';
       const cells=weekRows(visible).flat().map(d=>{
         if(!d)return '<div class="wt-cal-blank" aria-hidden="true"></div>';
-        const summaryGroups=d.groups.filter(g=>g.kind==='shift'||g.kind==='off');
+        const summaryGroups=state.employee?d.groups:d.groups.filter(g=>g.kind==='shift'||g.kind==='off');
         const preview=summaryGroups.slice(0,3),off=summaryGroups.find(g=>g.kind==='off');
         if(off&&!preview.includes(off)&&preview.length)preview[preview.length-1]=off;
         const extra=summaryGroups.length>3;
         return '<article class="wt-cal-cell'+(d.date===state.date?' is-selected':'')+(d.date===currentDay?' is-today':'')+'" data-date="'+d.date+'">'+
           '<button type="button" class="wt-cal-day" data-open-day="'+d.date+'" aria-pressed="'+(d.date===state.date)+'"><b>'+Number(d.date.slice(8))+'</b><small>'+dayName(d.date)+'</small></button>'+
-          (d.groups.length?preview.map(g=>groupSummaryHtml(g,colors,showDept)).join(''):'<span class="wt-cal-empty">ไม่มีรายการ</span>')+
+          (summaryGroups.length?preview.map(g=>groupSummaryHtml(g,colors,showDept)+(state.employee&&g.people[0]?.note?'<small>'+esc(g.people[0].note)+'</small>':'')).join(''):'<span class="wt-cal-empty">ไม่มีรายการ</span>')+
           (extra?'<button type="button" class="wt-cal-detail-link" data-open-day="'+d.date+'">ดูทั้งหมด</button>':'')+'</article>';
       }).join('');
       element.innerHTML='<div class="wt-cal">'+
@@ -257,6 +358,7 @@
         (notice?'<p class="wt-cal-notice">'+esc(notice)+'</p>':'')+'</div></div>'+
         '<div class="wt-cal-filters">'+
         '<label>แผนก<select data-control="department">'+option('','ทุกแผนก',!state.department)+depts.map(d=>option(d.id,d.name+' ('+d.people.length+' คน)',state.department===d.id)).join('')+'</select></label>'+
+        '<label>พนักงาน<select data-control="employee">'+option('','พนักงานทุกคน',!state.employee)+employeeOptions.map(p=>option(p.id,(p.code||'—')+' · '+p.name,state.employee===p.id)).join('')+'</select></label>'+
         '<label>เดือน<select data-control="month">'+months.map((m,i)=>option(i+1,m,monthNumber===i+1)).join('')+'</select></label>'+
         '<label>ปี พ.ศ.<input data-control="year" type="number" min="2443" max="2743" step="1" value="'+(year+543)+'"></label>'+
         '<label>กะ / วันหยุด<select data-control="filter">'+filterOptions.map(([k,label])=>option(k,label,state.filter===k)).join('')+'</select></label>'+
@@ -266,7 +368,7 @@
         '<div class="wt-cal-grid">'+weekdays.map(w=>'<div class="wt-cal-weekday">'+w+'</div>').join('')+cells+'</div>'+
         '<section class="wt-cal-detail" tabindex="-1"><h3>รายละเอียดวันที่ '+esc(Number(state.date.slice(8))+' '+monthTitle(state.month))+'</h3>'+
         (!state.detailOpen?'<p>เลือกวันที่เพื่อดูรายชื่อพนักงานตามกะ</p>':selected?.groups.length?'<div class="wt-cal-detail-groups">'+selected.groups.map(g=>groupHtml(g,colors,showDept,Infinity)).join('')+'</div>':'<p>ไม่มีรายการตามตัวกรองที่เลือก</p>')+'</section>'+
-        '<section class="wt-cal-directory"><h2>รายชื่อพนักงานแยกแผนก</h2><p>กดชื่อแผนกเพื่อขยายหรือยุบรายชื่อ</p>'+
+        '<section class="wt-cal-directory"><h2>รายชื่อพนักงานแยกแผนก</h2><p>กดชื่อแผนกเพื่อขยายหรือยุบรายชื่อ ไฟล์ส่งออกแสดงตำแหน่ง กะ เวลา วันทำงาน Day Off และวันลาในเดือนที่เลือก</p>'+
         '<div class="wt-cal-actions"><label>ขอบเขตรายชื่อ<select data-control="scope">'+option('selected','แผนกที่เลือก',state.scope==='selected')+option('all','ทุกแผนก',state.scope==='all')+'</select></label>'+
         button('people-print','พิมพ์')+button('people-pdf','ดาวน์โหลด PDF')+button('people-excel','ดาวน์โหลด Excel')+'</div>'+
         (visibleDepts.length?visibleDepts.map(d=>'<details class="wt-cal-department" data-dept="'+esc(d.id)+'"'+(state.openDepartments.has(d.id)?' open':'')+'><summary><b>'+esc(d.name)+'</b><span>'+d.people.length+' คน</span></summary>'+
@@ -277,16 +379,20 @@
     function actions(action) {
       const deptName=state.department?(depts.find(d=>d.id===state.department)?.name||'แผนกที่เลือก'):'ทุกแผนก';
       const filterName=filterOptions.find(([key])=>key===state.filter)?.[1]||'';
-      const title='ปฏิทินการทำงาน '+monthTitle(state.month)+' · '+deptName+(state.filter?' · '+filterName:'');
+      const employeeName=employeeOptions.find(p=>p.id===state.employee)?.name||'';
+      const title='ปฏิทินการทำงาน '+monthTitle(state.month)+' · '+deptName+(employeeName?' · '+employeeName:'')+(state.filter?' · '+filterName:'');
       const print=(heading,body)=>root.WorkTimeHR.printHtml(heading,body,()=>report('กรุณาอนุญาตหน้าต่างพิมพ์'));
       const scoped=state.scope==='all'?depts:visibleDepts;
-      const peopleTitle='รายชื่อพนักงาน · '+(state.scope==='all'?'ทุกแผนก':deptName);
+      const peopleTitle='สรุปตารางพนักงาน · '+(state.scope==='all'?'ทุกแผนก':deptName);
       if(action==='calendar-print')print(title,'<style>@page{size:A4 landscape;margin:8mm}td{font-size:8pt}</style>'+calendarPrint(visible,title,colors,!state.department));
       if(action==='calendar-pdf')calendarPdf(visible,title,colors,!state.department);
       if(action==='calendar-excel')exportExcel(calendarRows(visible),'ปฏิทินการทำงาน_'+state.month+'_'+deptName);
-      if(action==='people-print')print(peopleTitle,employeePrint(scoped,peopleTitle));
-      if(action==='people-pdf')root.WorkTimeHR.downloadPdf(peopleTitle,employeeRows(scoped).slice(1).map(r=>[r[0],r[1]+' · '+r[2]]),peopleTitle,true);
-      if(action==='people-excel')exportExcel(employeeRows(scoped),peopleTitle);
+      if(action==='people-print'||action==='people-pdf'||action==='people-excel'){
+        const entries=directoryDetails(scoped,days);
+        if(action==='people-print')print(peopleTitle,directoryPrint(entries,peopleTitle,state.month));
+        if(action==='people-pdf')directoryPdf(entries,peopleTitle,state.month);
+        if(action==='people-excel')exportExcel(directoryExcelRows(entries),peopleTitle+'_'+state.month);
+      }
     }
     // The element is reused when data changes. Replace its handlers on every mount.
     if(element._wtCalendarHandlers) {
@@ -294,7 +400,8 @@
     }
     function onChange(e) {
       const control=e.target.dataset.control;if(!control)return;
-      if(control==='department'){state.department=e.target.value;state.filter='';}
+      if(control==='department'){state.department=e.target.value;state.filter='';state.employee='';}
+      if(control==='employee'){state.employee=e.target.value;state.filter='';state.detailOpen=Boolean(state.employee);}
       if(control==='filter')state.filter=e.target.value;
       if(control==='scope')state.scope=e.target.value;
       if(control==='month'||control==='year') {
@@ -325,5 +432,5 @@
     for(const [type,handler,capture] of element._wtCalendarHandlers)element.addEventListener(type,handler,capture);
     draw();
   }
-  root.WorkTimeCalendar={mount,buildMonth,filterDays,departments,normalizeDay,timeLabel,colorMap,calendarRows,employeeRows,workbookBytes,weekRows,indexBy};
+  root.WorkTimeCalendar={mount,buildMonth,filterDays,departments,normalizeDay,timeLabel,colorMap,calendarRows,employeeRows,directoryDetails,directoryCells,directoryExcelRows,directoryPrint,workbookBytes,weekRows,indexBy};
 })(globalThis);

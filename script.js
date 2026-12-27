@@ -651,7 +651,7 @@ WorkTime · ต้นแบบทดลองใช้งาน	WorkTime · Demo
     if(demoDayOff(e.id,date))return {kind:'off',note};
     const leave=leaves.find(x=>x.type!=='วันหยุดประจำสัปดาห์'&&x.employeeId===e.id&&x.status==='อนุมัติ'&&x.start<=date&&x.end>=date);
     const partial=leave&&['morning','afternoon'].includes(leave.period);
-    if(leave&&!partial)return {kind:'leave',note};
+    if(leave&&!partial)return {kind:'leave',note:leave.type};
     const shift=selectedShiftFor(e,date.slice(0,7),false);
     if(!shift?.shiftName&&!shift?.workStart&&!shift?.workEnd)return {kind:'unassigned',note};
     return {kind:'shift',name:shift.shiftName||'กะงาน',start:shift.workStart,end:shift.workEnd,
@@ -659,7 +659,7 @@ WorkTime · ต้นแบบทดลองใช้งาน	WorkTime · Demo
   }
   function renderDemoWorkCalendar() {
     const panel=$('#demoWorkCalendar');if(!panel||!isHRSession())return;
-    const people=employees.filter(e=>e.status==='active').map(e=>({id:e.id,code:e.code,name:e.name,departmentId:e.department||'__none__',department:e.department,startDate:e.startDate,source:e}));
+    const people=employees.filter(e=>e.status==='active').map(e=>({id:e.id,code:e.code,name:e.name,position:e.position,departmentId:e.department||'__none__',department:e.department,startDate:e.startDate,source:e}));
     WorkTimeCalendar.mount(panel,{people,departments:DEMO_DEPARTMENTS.map(d=>({id:d,name:d})),
       initialMonth:$('#leaveCalendarMonth')?.value||todayISO().slice(0,7),getDay:(p,date)=>demoCalendarDay(p.source,date)},demoCalendarState);
   }

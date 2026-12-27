@@ -326,7 +326,7 @@
   }
   function renderConnectedRoster(view,month) {
     const hr=roleIsHr(profile),people=employees.filter(p=>p.status==='active').map(p=>({
-      id:p.id,code:p.employee_code,name:p.full_name,departmentId:p.department_id,department:p.department_name,startDate:p.start_date,source:p
+      id:p.id,code:p.employee_code,name:p.full_name,position:p.position,departmentId:p.department_id,department:p.department_name,startDate:p.start_date,source:p
     }));
     const panel=document.createElement('section');panel.className='sb-card sb-wide';
     view.prepend(panel);
