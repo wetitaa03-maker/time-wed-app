@@ -55,9 +55,9 @@
     const letters=/^([A-Z]+)\d+$/i.exec(ref||'')?.[1];if(!letters)return -1;
     let n=0;for(const letter of letters.toUpperCase())n=n*26+letter.charCodeAt(0)-64;return n-1;
   }
-  async function readXlsx(buffer,sheetName){
+  async function readXlsx(buffer,sheetName,columns=6){
     const zip=entries(buffer),workbook=xmlDocument(await readZipPart(zip,'xl/workbook.xml'));
-    const sheet=nodes(workbook,'sheet').find(n=>n.getAttribute('name')===sheetName);
+    const sheet=sheetName?nodes(workbook,'sheet').find(n=>n.getAttribute('name')===sheetName):nodes(workbook,'sheet')[0];
     if(!sheet)throw Error('ไม่พบชีต '+sheetName+' กรุณาใช้แบบฟอร์มล่าสุด');
     const id=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sheet.getAttribute('r:id');
     const rels=xmlDocument(await readZipPart(zip,'xl/_rels/workbook.xml.rels'));
@@ -71,10 +71,10 @@
       const rowNumber=Number(row.getAttribute('r'))||rows.length+1,cells=nodes(row,'c');
       const values=[];
       for(const cell of cells){
-        const col=columnIndex(cell.getAttribute('r'));if(col<0||col>=6)continue;
+        const col=columnIndex(cell.getAttribute('r'));if(col<0||col>=columns)continue;
         const type=cell.getAttribute('t'),value=nodes(cell,'v')[0]?.textContent||'';
         values[col]=type==='s'?(shared[Number(value)]??''):type==='inlineStr'?textParts(cell):value;
-        if(col===4&&type!=='s'&&type!=='inlineStr'&&/^\d+(\.\d+)?$/.test(values[col])){
+        if(columns===6&&col===4&&type!=='s'&&type!=='inlineStr'&&/^\d+(\.\d+)?$/.test(values[col])){
           const serial=Number(values[col]);
           if(serial>=20000&&serial<=100000)values[col]=new Date(Date.UTC(1899,11,30)+Math.floor(serial)*86400000).toISOString().slice(0,7);
         }
@@ -82,7 +82,7 @@
       if(!values.some(v=>String(v??'').trim()))continue;
       if(rowNumber>501)throw Error('นำเข้าได้ไม่เกิน 500 รายการต่อครั้ง');
       while(rows.length<rowNumber)rows.push([]);
-      rows[rowNumber-1]=Array.from({length:6},(_,i)=>values[i]??'');
+      rows[rowNumber-1]=Array.from({length:columns},(_,i)=>values[i]??'');
     }
     return rows;
   }
@@ -99,13 +99,13 @@
     });
     return legacyPromise;
   }
-  async function readRows(file,sheetName='รายการ'){
+  async function readRows(file,sheetName='รายการ',columns=6){
     const buffer=await file.arrayBuffer();
     if(!String(file.name||'').toLowerCase().endsWith('.xls')){
-      try{return await readXlsx(buffer,sheetName);}
+      try{return await readXlsx(buffer,sheetName,columns);}
       catch(error){if(error.code!=='XLSX_UNSUPPORTED')throw error;}
     }
-    const xlsx=await loadLegacy(),book=xlsx.read(buffer,{type:'array'}),sheet=book.Sheets[sheetName];
+    const xlsx=await loadLegacy(),book=xlsx.read(buffer,{type:'array'}),sheet=book.Sheets[sheetName||book.SheetNames[0]];
     if(!sheet)throw Error('ไม่พบชีต '+sheetName+' กรุณาใช้แบบฟอร์มล่าสุด');
     return xlsx.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false,blankrows:true});
   }

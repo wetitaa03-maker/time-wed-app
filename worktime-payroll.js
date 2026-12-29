@@ -50,12 +50,16 @@
     const form=sheet('<cols><col min="1" max="1" width="20" customWidth="1" style="1"/><col min="2" max="3" width="30" customWidth="1"/><col min="4" max="4" width="18" customWidth="1"/><col min="5" max="5" width="22" customWidth="1" style="1"/><col min="6" max="6" width="20" customWidth="1"/></cols><sheetData>'+row(1,headers,2)+'</sheetData>',validations);
     const guide=sheet('<cols><col min="1" max="1" width="105" customWidth="1"/></cols><sheetData>'+[
       'วิธีใช้แบบฟอร์มเงินได้เพิ่มและเงินหัก',
+      'สำหรับ HR ใช้ตั้งค่าเงินได้เพิ่มและเงินหักของพนักงานใหม่ หรือเพิ่มรายการให้พนักงานในระบบ',
+      'ให้ HR ตรวจสอบว่าพนักงานได้รับเงินได้และมีรายการหักใดบ้าง พร้อมระบุจำนวนเงินและเดือนเริ่มใช้',
       'ใช้ชีต รายการ เพื่อกรอกข้อมูลหนึ่งรายการต่อแถว สูงสุด 500 แถว',
       'รหัสพนักงานต้องตรงกับรหัสในระบบ พนักงานต้องมีข้อมูลเงินเดือนพื้นฐานแล้ว',
-      'เลือกประเภทรายการก่อน แล้วเลือกชื่อรายการจากรายการที่กำหนด',
+      'เลือกประเภทรายการในคอลัมน์ B ก่อน แล้วเลือกชื่อรายการในคอลัมน์ C จากเมนูที่ตรงกับประเภท',
+      'ชื่อรายการอ้างอิงจากรายการกลางของโปรแกรม กรุณาเลือกจากเมนูเพื่อให้ชื่อสอดคล้องกัน',
       'กรอกจำนวนเงินเป็นบาท และเดือนที่เริ่มใช้ในรูปแบบ YYYY-MM เช่น 2026-12',
       'เลือก ใช่ เพื่อใช้ทุกเดือนตั้งแต่เดือนเริ่มต้น หรือ ไม่ใช่ เพื่อใช้เฉพาะเดือนนั้น',
-      'ใช้เมนูนำเข้า Excel ในสลิปและเงินเดือนเพื่อตรวจสอบและบันทึก',
+      'ใช้เมนูนำเข้าจาก Excel ในสลิปและเงินเดือนเพื่อบันทึก ระบบจะนำรายการไปคำนวณสลิปตามเดือนที่มีผล',
+      'การนำเข้าแต่ละครั้งจะเพิ่มรายการใหม่ โปรดตรวจสอบรายการเดิมก่อนนำเข้าซ้ำ',
       'รายชื่ออ้างอิงอยู่ในชีต รายการให้เลือก'
     ].map((v,i)=>row(i+1,[v],i===0?2:0)).join('')+'</sheetData>');
     const listRows=[row(1,['เงินได้เพิ่ม','เงินหัก','ประเภท','ทำซ้ำ'],2)];
@@ -91,8 +95,8 @@
     let items=options.items.slice(), editing='', busy=false;
     const departments=[...new Set(people.map(p=>p.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
     function render(){
-      container.innerHTML='<div class="wt-payroll-heading"><div><h2>รายการเงินได้เพิ่มและเงินหัก</h2><p>เลือกชื่อจากรายการกลาง ใช้ได้กับรอบเดือนที่กำหนด</p></div><div class="wt-payroll-actions"><button type="button" data-action="template">ดาวน์โหลดแบบฟอร์ม Excel</button><button type="button" data-action="import">นำเข้าจาก Excel</button><input type="file" accept=".xlsx,.xls" data-file hidden></div></div>'+
-        '<p class="wt-payroll-hint">แบบฟอร์มใช้เพิ่มรายการให้พนักงานที่มีรหัสและเงินเดือนในระบบแล้ว เลือกประเภทและชื่อจากรายการใน Excel การนำเข้าจะเพิ่มรายการใหม่</p>'+
+      container.innerHTML='<div class="wt-payroll-heading"><div><h2>รายการเงินได้เพิ่มและเงินหัก</h2><p>ตั้งค่ารายการรายบุคคลจากชื่อกลางของโปรแกรม ใช้ได้กับรอบเดือนที่กำหนด</p></div><div class="wt-payroll-actions"><button type="button" data-action="template">ดาวน์โหลดแบบฟอร์ม Excel</button><button type="button" data-action="import">นำเข้าจาก Excel</button><input type="file" accept=".xlsx,.xls" data-file hidden></div></div>'+
+        '<p class="wt-payroll-hint">ตั้งค่าเงินได้เพิ่มและเงินหักได้ด้วยแบบฟอร์ม Excel โดยใช้รหัสพนักงานที่มีในระบบ เลือกประเภทและชื่อรายการจากเมนู พร้อมระบุจำนวนเงินและเดือนเริ่มใช้ การนำเข้าซ้ำจะเพิ่มรายการใหม่</p>'+
         '<form class="wt-payroll-form"><label>แผนก<select name="department"><option value="">ทุกแผนก</option>'+departments.map(d=>'<option>'+escape(d)+'</option>').join('')+'</select></label>'+
         '<label>พนักงาน<select name="employee" required></select></label><label>ประเภทรายการ<select name="category">'+Object.entries(categories).map(([k,v])=>'<option value="'+k+'">'+escape(v)+'</option>').join('')+'</select></label>'+
         '<label>ชื่อรายการ<select name="label" required></select></label><label>รายละเอียด<input name="details" maxlength="500"></label>'+
@@ -101,7 +105,7 @@
         '<div class="wt-payroll-actions"><button type="submit" data-save>เพิ่มรายการ</button><button type="button" data-action="cancel" hidden>ยกเลิกการแก้ไข</button></div></form>'+
         '<p class="wt-payroll-message" role="status" aria-live="polite"></p><div class="wt-payroll-table"><table><thead><tr><th>พนักงาน</th><th>ประเภท</th><th>ชื่อรายการ</th><th>จำนวนเงิน</th><th>เริ่มใช้</th><th>การทำซ้ำ</th><th>ดำเนินการ</th></tr></thead><tbody>'+
         (items.length?items.map(item=>{const person=people.find(p=>p.id===item.employeeId);return '<tr><td>'+escape(person?.name||item.employeeName||'พนักงาน')+'</td><td>'+escape(categories[item.category]||'')+'</td><td>'+escape(item.label)+(item.details?'<small>'+escape(item.details)+'</small>':'')+'</td><td>'+escape(Number(item.amount).toLocaleString('th-TH',{minimumFractionDigits:2}))+'</td><td>'+escape(item.startMonth)+'</td><td>'+(item.recurring?'ทุกเดือน':'ครั้งเดียว')+'</td><td><button type="button" data-edit="'+escape(item.id)+'">แก้ไข</button> <button type="button" data-delete="'+escape(item.id)+'">ลบ</button></td></tr>';}).join(''):'<tr><td colspan="7">ยังไม่มีรายการเงินได้เพิ่มหรือเงินหัก</td></tr>')+'</tbody></table></div>';
-      const form=container.querySelector('form'),fields=form.elements, message=container.querySelector('[role="status"]');
+      const form=container.querySelector('form.wt-payroll-form'),fields=form.elements, message=container.querySelector('[role="status"]');
       const inform=(text,error=false)=>{message.textContent=text;message.classList.toggle('is-error',error);};
       function employeeChoices(selected=''){
         const visible=people.filter(p=>!fields.department.value||p.department===fields.department.value);

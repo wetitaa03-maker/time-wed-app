@@ -76,6 +76,26 @@
 @media(max-width:700px){.approval-category-list{gap:5px}.approval-category-list span{font-size:9px}.approval-request-form .approval-type-fields{padding:10px}.approval-history-panel .table-wrap{max-height:none}}
 .page#page-leaves.active{display:flex;flex-direction:column}.page#page-leaves>.page-heading{order:1}.page#page-leaves>.approval-request-panel{order:2}.page#page-leaves>.leave-layout{order:3}.page#page-leaves>.approval-history-panel{order:4}.page#page-leaves>.approval-history-panel{margin-top:18px}.page#page-leaves>.leave-layout .leave-history[hidden]{display:none}
 
+/* Stronger text contrast across the demo experience; status colors remain semantic. */
+body.demo-mode{--ink:#111827;--muted:#374151}
+body.demo-mode .content :is(h1,h2,h3,h4,.top-title,.stat-value,.report-stat b,.person-cell b,.step b,.employee-card-main h2,.employee-name-card-text,.employee-card-tenure b,.employee-card-salary b){color:#111827}
+body.demo-mode .content :is(p,small,label,th,td,.stat-top,.stat-note,.form-hint,.breadcrumb,.result-count,.empty-state,.person-cell small,.employee-card-nickname,.employee-card-meta,.employee-card-tenure,.report-stat span,.report-date-text small,.approval-meta,.table-subtext,.info-box,.selected-employee){color:#374151}
+body.demo-mode .content :is(input,select,textarea){color:#111827}
+body.demo-mode .content :is(input,textarea)::placeholder{color:#5b6574;opacity:1}
+body.demo-mode .content th{background:#f5f7fa}
+body.demo-mode .content .search-box span{color:#4b5563}
+body.demo-mode .content .button.ghost{color:#374151}
+body.demo-mode .content .notice-box{color:#334155}
+body.demo-mode #demoLogin :is(p,small,label){color:#374151}
+body.demo-mode #demoLogin h1,body.demo-mode #demoLogin h2{color:#111827}
+body.demo-mode dialog :is(h1,h2,h3,b,strong){color:#111827}
+body.demo-mode dialog :is(p,small,label,.form-hint,.approval-meta){color:#374151}
+body.demo-mode dialog :is(input,select,textarea){color:#111827}
+body.demo-mode dialog :is(input,textarea)::placeholder{color:#5b6574;opacity:1}
+body.demo-mode .topbar :is(.breadcrumb,.live-clock,.language-control,label){color:#374151}
+body.demo-mode .topbar .breadcrumb span{color:#5b6574}
+body.demo-mode .app-footer{color:#4b5563}
+
 
 
 /* Employee off-day request dialog */
@@ -425,3 +445,20 @@
 .demo-mode .leave-policy-check{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:12px;color:#405774}
 @media(max-width:850px){.demo-mode .demo-leave-policy .leave-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.demo-mode .demo-leave-policy .leave-policy-grid{grid-template-columns:1fr}}
+/* Final demo-only contrast pass; keep colored status pills/icons intact. */
+body.demo-mode{--ink:#111827;--muted:#374151}
+body.demo-mode .content :is(h1,h2,h3,h4,.top-title,.stat-value,.report-stat b,.person-cell b,.step b,.employee-card-main h2,.employee-name-card-text,.employee-card-tenure b,.employee-card-salary b){color:#111827}
+body.demo-mode .content :is(p,small,label,th,td,.stat-top,.stat-note,.form-hint,.breadcrumb,.result-count,.empty-state,.person-cell small,.employee-card-nickname,.employee-card-meta,.employee-card-tenure,.report-stat span,.report-date-text small,.approval-meta,.table-subtext,.info-box,.selected-employee){color:#374151}
+body.demo-mode .content :is(input,select,textarea),body.demo-mode .leave-policy-input input{color:#111827}
+body.demo-mode .content :is(input,textarea)::placeholder{color:#5b6574;opacity:1}
+body.demo-mode .content th{background:#f5f7fa}
+body.demo-mode .content .search-box span{color:#4b5563}
+body.demo-mode .content .button.ghost{color:#374151}
+body.demo-mode .content .notice-box{color:#334155}
+body.demo-mode #demoLogin :is(p,small,label){color:#374151}
+body.demo-mode #demoLogin h1,body.demo-mode #demoLogin h2{color:#111827}
+/* Dialog text follows the same high-contrast demo palette. */
+body.demo-mode dialog :is(h1,h2,h3,b,strong){color:#111827}
+body.demo-mode dialog :is(p,small,label,.form-hint,.approval-meta){color:#374151}
+body.demo-mode dialog :is(input,select,textarea){color:#111827}
+body.demo-mode dialog :is(input,textarea)::placeholder{color:#5b6574;opacity:1}

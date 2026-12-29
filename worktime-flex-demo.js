@@ -17,6 +17,9 @@
   const id=r=>r.employeeId||r.employee_id;
   const type=r=>r.type||r.request_type;
   const stamp=r=>String(r.reviewedAt||r.reviewed_at||r.createdAt||r.created_at||'');
+  function departmentHasCoverage(members,requesterId,canWork){
+    return members.length===1||members.some(person=>person.id!==requesterId&&canWork(person));
+  }
   function dayOff(rows,person,date,weeklyForDate){
     if(!valid(date))return false;
     const relevant=rows.filter(r=>id(r)===person&&approved(r)&&(type(r)==='weekly_day_off'||type(r)==='offday_change'))
@@ -59,5 +62,5 @@
     if(limit&&chosen.length>limit)return 'จำนวนวันหยุดเกินสิทธิ์วันหยุดประจำสัปดาห์ที่กำหนด';
     return '';
   }
-  root.WorkTimeFlexDemo={valid,normalizeDate,add,week,range,dates,dayOff,swapProblem,weeklyProblem};
+  root.WorkTimeFlexDemo={valid,normalizeDate,add,week,range,dates,dayOff,swapProblem,weeklyProblem,departmentHasCoverage};
 })(globalThis);
